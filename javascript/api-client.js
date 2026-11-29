@@ -1,9 +1,10 @@
-//Team A API client.
+//Team A API client. Team C communicates only with Team A; Team A owns Team B integration.
 (function (global) {
   "use strict";
 
   var BASE_URL_KEY = "shared-wordle-api-base-url";
   var SESSION_KEY = "shared-wordle-api-session";
+  var GAME_ID_KEY = "shared-wordle-api-game-id";
 
   function ApiError(message, status, body) {
     this.name = "ApiError";
@@ -42,6 +43,7 @@
     if (normalized && !/^https?:\/\/[^/]+/i.test(normalized)) {
       throw new ApiError("API base URL must use HTTP or HTTPS.", 0, null);
     }
+    if (normalized !== getBaseUrl()) clearSession();
     storageSet(BASE_URL_KEY, normalized);
     return normalized;
   }
@@ -58,7 +60,25 @@
     }
   }
 
+  function getSavedGameId() {
+    return storageGet(GAME_ID_KEY);
+  }
+
+  function rememberGameId(gameId) {
+    if (gameId) storageSet(GAME_ID_KEY, String(gameId));
+    return gameId;
+  }
+
+  function clearSavedGameId() {
+    storageRemove(GAME_ID_KEY);
+  }
+
   function saveSession(session) {
+    if (!session || !session.user_id || !session.access_token) {
+      throw new ApiError("Invalid login response from Team A.", 0, null);
+    }
+    var previous = getSession();
+    if (previous && previous.user_id !== session.user_id) clearSavedGameId();
     var saved = {
       user_id: session.user_id,
       username: session.username,
@@ -72,6 +92,8 @@
 
   function clearSession() {
     storageRemove(SESSION_KEY);
+    clearSavedGameId();
+    storageSet("triggered", "false");
   }
 
   function sessionExpiration(session) {
@@ -216,9 +238,10 @@
       method: "POST",
       body: payload,
     }).then(function (game) {
+      rememberGameId(game.game_id);
       return {
         gameId: game.game_id,
-        status: game.game_status,
+        status: game.status || game.game_status,
         language: game.language,
         raw: game,
       };
@@ -226,7 +249,10 @@
   }
 
   function getGame(gameId) {
-    return request("/games/" + encodeURIComponent(gameId)).then(normalizeGame);
+    return request("/games/" + encodeURIComponent(gameId)).then(normalizeGame).then(function (game) {
+      rememberGameId(game.gameId);
+      return game;
+    });
   }
 
   function joinGame(gameId, payload) {
@@ -234,9 +260,10 @@
       method: "POST",
       body: payload,
     }).then(function (game) {
+      rememberGameId(game.game_id);
       return {
         gameId: game.game_id,
-        status: game.game_status,
+        status: game.status || game.game_status,
         turnOrder: game.turn_order,
         raw: game,
       };
@@ -244,31 +271,71 @@
   }
 
   function cancelGame(gameId) {
-    return request("/games/" + encodeURIComponent(gameId), { method: "DELETE" });
+    return request("/games/" + encodeURIComponent(gameId), { method: "DELETE" }).then(function (result) {
+      if (getSavedGameId() === String(gameId)) clearSavedGameId();
+      return result;
+    });
+  }
+
+  function rememberMatch(result) {
+    if (result && result.game_id) rememberGameId(result.game_id);
+    return result;
   }
 
   function joinMatchmaking() {
-    return request("/games/match", { method: "POST" });
+    return request("/games/match", { method: "POST" }).then(rememberMatch);
   }
 
   function getMatchmaking() {
-    return request("/games/match");
+    return request("/games/match").then(rememberMatch);
   }
 
   function leaveMatchmaking() {
     return request("/games/match", { method: "DELETE" });
   }
 
+  // Reconnect only to an existing Team A game. Do not call /join again:
+  // Team A rejects joining a game that has already started.
+  function resumeGame() {
+    function findStartedMatch() {
+      return getMatchmaking().then(function (result) {
+        return result && result.game_id ? getGame(result.game_id) : null;
+      });
+    }
+
+    var gameId = getSavedGameId();
+    if (!gameId) return findStartedMatch();
+    return getGame(gameId).then(function (game) {
+      if (game.status === "waiting" || game.status === "started") return game;
+      clearSavedGameId();
+      return findStartedMatch();
+    }).catch(function (error) {
+      if (error.status !== 403 && error.status !== 404) throw error;
+      clearSavedGameId();
+      return findStartedMatch();
+    });
+  }
+
+  // Reuse the existing sign-out control on every page that loads this client.
+  if (global.document) {
+    storageSet("triggered", isAuthenticated() ? "true" : "false");
+    global.document.addEventListener("click", function (event) {
+      if (event.target.closest && event.target.closest("#signout")) clearSession();
+    }, true);
+  }
+
   global.WordleApi = {
     ApiError: ApiError,
     cancelGame: cancelGame,
     clearSession: clearSession,
+    clearSavedGameId: clearSavedGameId,
     configure: configure,
     createGame: createGame,
     getBaseUrl: getBaseUrl,
     getGame: getGame,
     getMatchmaking: getMatchmaking,
     getSession: getSession,
+    getSavedGameId: getSavedGameId,
     isAuthenticated: isAuthenticated,
     isSessionExpired: isSessionExpired,
     joinGame: joinGame,
@@ -277,6 +344,7 @@
     login: login,
     normalizeGame: normalizeGame,
     request: request,
+    resumeGame: resumeGame,
     saveSession: saveSession,
   };
 })(window);

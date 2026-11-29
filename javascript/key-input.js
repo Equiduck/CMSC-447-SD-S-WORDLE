@@ -1,6 +1,7 @@
 // Letters and Delete for the playing row
 (function () {
   "use strict";
+  if (new URLSearchParams(window.location.search).has("game")) return;
 
   var COLUMNS = 5;
   var ORDINALS = ["th", "st", "nd", "rd"];

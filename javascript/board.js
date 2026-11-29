@@ -57,6 +57,7 @@ function advanceTurn(){
 }
 
 document.addEventListener("keydown", function(event){
+    if (new URLSearchParams(window.location.search).has("game")) return;
 
 		//Anyother key besides enter being pressed means they are typing 
 

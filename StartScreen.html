@@ -59,6 +59,17 @@
             <a href="#" class="averageButton choiceButton" data-language="en">English</a>
             <a href="#" class="averageButton choiceButton" data-language="es">Spanish</a>
             <a href="#" class="averageButton choiceButton" id="third-play-choice" hidden></a>
+            <div id="online-options" hidden>
+                <p id="online-account"></p>
+                <button type="button" class="averageButton" id="online-match">Quick Match</button>
+                <button type="button" class="averageButton" id="online-create">Create Invite</button>
+                <label for="online-invite">Invitation game ID</label>
+                <input id="online-invite" type="text" autocomplete="off">
+                <button type="button" class="averageButton" id="online-join">Join Invite</button>
+                <button type="button" class="averageButton" id="online-resume">Resume Game</button>
+                <button type="button" class="averageButton" id="online-cancel" hidden>Cancel Matchmaking</button>
+                <p id="online-feedback" role="status" aria-live="polite"></p>
+            </div>
         </div>
 
         <div class = "loginPopup" id="loginPopup">
@@ -69,8 +80,11 @@
             <form>
                 <h1>Login</h1>
 
-                <label for="email">Email</label>
-                <input type="email" id="email" placeholder="Enter Email" name="email" autocomplete="email" required>
+                <label for="username">Username</label>
+                <input type="text" id="username" placeholder="Enter Username" name="username" autocomplete="username" required>
+                <br>
+                <label for="apiBaseUrl">Team A server URL</label>
+                <input type="url" id="apiBaseUrl" placeholder="https://server.example" autocomplete="off" required>
                 <br>
                 <label for="psw">Password</label>
                 <input type="password" id = "password" placeholder="Enter Password" name="psw" required>
@@ -103,5 +117,6 @@
 
         <script src="./javascript/api-client.js"></script>
         <script src = "./javascript/StartScreen.js"></script>
+        <script src="./javascript/online-lobby.js"></script>
     </body>  
 </html>
