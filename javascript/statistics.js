@@ -165,6 +165,7 @@ if (localStorage.getItem("triggered") == "true") {
 }
 
 function signoutFunction(event) {
+  WordleApi.clearSession();
 
   signoutButton.classList.remove('active');
 

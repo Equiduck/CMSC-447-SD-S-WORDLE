@@ -43,7 +43,10 @@
     if (normalized && !/^https?:\/\/[^/]+/i.test(normalized)) {
       throw new ApiError("API base URL must use HTTP or HTTPS.", 0, null);
     }
-    if (normalized !== getBaseUrl()) clearSession();
+    if (normalized !== getBaseUrl()) {
+      clearSession();
+      storageSet("triggered", "false");
+    }
     storageSet(BASE_URL_KEY, normalized);
     return normalized;
   }
@@ -93,7 +96,6 @@
   function clearSession() {
     storageRemove(SESSION_KEY);
     clearSavedGameId();
-    storageSet("triggered", "false");
   }
 
   function sessionExpiration(session) {
@@ -314,14 +316,6 @@
       clearSavedGameId();
       return findStartedMatch();
     });
-  }
-
-  // Reuse the existing sign-out control on every page that loads this client.
-  if (global.document) {
-    storageSet("triggered", isAuthenticated() ? "true" : "false");
-    global.document.addEventListener("click", function (event) {
-      if (event.target.closest && event.target.closest("#signout")) clearSession();
-    }, true);
   }
 
   global.WordleApi = {

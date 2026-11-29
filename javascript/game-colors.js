@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  if (!window.WordleCpu || new URLSearchParams(window.location.search).has("game")) return;
+  if (!window.WordleCpu) return;
 
   var ORDINALS = ["th", "st", "nd", "rd"];
   var RANK = { absent: 1, present: 2, correct: 3 };

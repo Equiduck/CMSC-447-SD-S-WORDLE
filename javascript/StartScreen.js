@@ -17,8 +17,6 @@ const GAME_KEY = "shared-wordle-active-game";
 
 const finalLogin = document.getElementById('submit');
 const username = document.getElementById('username');
-const apiBaseUrl = document.getElementById('apiBaseUrl');
-apiBaseUrl.value = WordleApi.getBaseUrl();
 const password = document.getElementById('password');
 
 const finalSignup = document.getElementById('signupSubmit');
@@ -52,10 +50,6 @@ function rememberChoice(key, value) {
 function resetToLanguageStep() {
     selectedLanguage = null;
     selectedMode = null;
-    document.getElementById("online-options").hidden = true;
-    playChoices[0].hidden = false;
-    playChoices[1].hidden = false;
-    delete playChoices[2].dataset.online;
     popupTitle.textContent = "Language Selector";
     popupDescription.textContent = "Please Select Your Preferred Game Language";
     playChoices[0].textContent = "English";
@@ -111,7 +105,6 @@ function closeSignup() {
 }
 
 function closeSelector() {
-    if (window.WordleOnlineLobby) window.WordleOnlineLobby.close();
     if (container.classList.contains("active")) toggle();
 }
 
@@ -122,9 +115,8 @@ function showPlayTypeStep(language) {
     popupDescription.textContent = "Select Your Play of Game";
     playChoices[0].textContent = "Human";
     playChoices[1].textContent = "CPU";
-    playChoices[2].textContent = "Online";
-    playChoices[2].hidden = false;
-    playChoices[2].dataset.online = "true";
+    playChoices[2].textContent = "";
+    playChoices[2].hidden = true;
     delete playChoices[0].dataset.language;
     delete playChoices[1].dataset.language;
     delete playChoices[2].dataset.language;
@@ -140,7 +132,6 @@ function showPlayTypeStep(language) {
 
 function showDifficultyStep() {
     selectedMode = "cpu";
-    delete playChoices[2].dataset.online;
     popupTitle.textContent = "Difficulty";
     popupDescription.textContent = "Select Your Preferred Difficulty";
     const difficulties = ["easy", "medium", "hard"];
@@ -157,21 +148,6 @@ function showDifficultyStep() {
 
 playChoices.forEach((choice) => {
     choice.addEventListener("click", (event) => {
-        if (choice.dataset.online) {
-            event.preventDefault();
-            if (!WordleApi.isAuthenticated()) {
-                closeSelector();
-                openLogin();
-                document.getElementById("warning").textContent = "Sign in to Team A to play online.";
-                return;
-            }
-            popupTitle.textContent = "Online Play";
-            popupDescription.textContent = "Online games use your Team A account's language.";
-            playChoices.forEach((item) => { item.hidden = true; });
-            document.getElementById("online-options").hidden = false;
-            window.WordleOnlineLobby.open();
-            return;
-        }
         if (choice.dataset.language) {
             event.preventDefault();
             rememberChoice("shared-wordle-language", choice.dataset.language);
@@ -216,35 +192,70 @@ const formattedDate = monthName + ' ' + day + ', ' + year;
 
 //Add a function that only triggers the login button when both fields are filled
 async function login(event) {
+
+    //Prevent the values in the text input to disappear when clicking the button
     event.preventDefault();
-    const warning = document.getElementById("warning");
-    warning.textContent = "";
-    if (finalLogin.disabled) return;
-    if (!username.value.trim() || !password.value || !apiBaseUrl.value.trim()) {
-        warning.textContent = "Enter a username, password, and Team A server URL.";
-        return;
-    }
-    finalLogin.disabled = true;
-    try {
-        WordleApi.configure(apiBaseUrl.value.trim());
-        await WordleApi.login({ username: username.value.trim(), password: password.value });
-        localStorage.setItem("triggered", "true");
+
+    document.getElementById("warning").innerHTML = "";
+
+    if (username.value.trim() != '' && password.value.trim() != '') {
+
+        if (finalLogin.disabled) return;
+        finalLogin.disabled = true;
+        try {
+            await WordleApi.login({ username: username.value.trim(), password: password.value });
+        } catch (error) {
+            document.getElementById("warning").textContent = error.message;
+            document.getElementById("success").textContent = "";
+            return;
+        } finally {
+            finalLogin.disabled = false;
+        }
+
         username.value = "";
         password.value = "";
-        closeLogin();
-        document.getElementById("success").textContent = "Successfully logged in";
-    } catch (error) {
-        warning.textContent = error.message || "Unable to log in to Team A.";
-        document.getElementById("success").textContent = "";
-    } finally {
-        finalLogin.disabled = false;
+
+        localStorage.setItem('triggered', 'true');
+
+        loginPopup.classList.remove('active');
+        container.classList.remove('active');
+
+        document.getElementById("success").innerHTML = "Successfully logged in";
+
     }
+    else {
+
+        document.getElementById("warning").innerHTML = "Please enter a valid username and password";
+        document.getElementById("success").innerHTML = "";
+        localStorage.setItem('triggered', WordleApi.isAuthenticated() ? 'true' : 'false');
+        return;
+
+    }
+
 }
 
 //Add a function that only triggers the login button when both fields are filled
 function signup(event) {
+
+    //Prevent the values in the text input to disappear when clicking the button
     event.preventDefault();
-    document.getElementById("signupWarning").textContent = "Account creation is not available from Team A yet. Use an existing account or play locally as a guest.";
+
+    document.getElementById("signupWarning").innerHTML = "";
+
+    if (signupUsername.value.trim() != '' && signupPassword.value.trim() != '') {
+
+        document.getElementById("signupWarning").textContent = "Account creation is not available from Team A yet.";
+
+    }
+    else {
+
+        document.getElementById("signupWarning").innerHTML = "Please enter a valid username/email and password";
+        document.getElementById("success").innerHTML = "";
+        localStorage.setItem('triggered', WordleApi.isAuthenticated() ? 'true' : 'false');
+        return;
+
+    }
+
 }
 
 //Bring date to html

@@ -57,7 +57,6 @@ function advanceTurn(){
 }
 
 document.addEventListener("keydown", function(event){
-    if (new URLSearchParams(window.location.search).has("game")) return;
 
 		//Anyother key besides enter being pressed means they are typing 
 
@@ -159,6 +158,7 @@ if (localStorage.getItem("triggered") == "true") {
 }
 
 function signoutFunction(event) {
+  WordleApi.clearSession();
 
   signoutButton.classList.remove('active');
 

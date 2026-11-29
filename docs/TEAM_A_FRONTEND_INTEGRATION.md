@@ -1,11 +1,14 @@
-# Team C / Team A integration
-Uses Team C's existing StartScreen and index.html, board creation, player labels, keyboard styling, navigation and options. Local Human/CPU play is unchanged. The additional Online option uses Team A's username/password login, invite creation/joining, matchmaking and saved-game resume. Team C never calls Team B directly.
- 
-## Test
-1. Start Team A's Flask server with its configured Supabase environment. Enter its actual base URL in the existing login form. Use an existing Team A account.
-2. Select Play, a language, then Online. Create an invite and share its game ID. From another browser profile, log in with a second account and join using that ID. Quick Match is also available.
-3. The existing board displays server state. Reload the game or use Resume Game from the start screen to reconnect without joining again.
-4. Run `node --test tests/api-client.test.js` for mocked API regression tests.
- 
+# Team A endpoint handshake
+
+The existing frontend login and sign-out functions use `WordleApi`. There are no parallel game screens, renderers, or input handlers. Human and CPU modes retain their original local behavior.
+
+## Setup
+Serve the frontend over HTTP(S). Open the start screen, then configure Team A's actual base URL once in the browser developer console: `WordleApi.configure("http://127.0.0.1:5000")` for a local Flask server, or the team's confirmed deployed URL. Log in using an existing Team A username and password. The server must permit the frontend origin (CORS) or be served through a same-origin proxy. Never send real credentials to an untrusted server or an insecure remote HTTP URL.
+
+## Endpoint tests
+The API client exposes `createGame()`, `joinGame(id)`, `getGame(id)`, `cancelGame(id)`, `joinMatchmaking()`, `getMatchmaking()`, `leaveMatchmaking()` and `resumeGame()` for integration testing using two signed-in browser profiles. These are API calls only, not wired into local gameplay. Do not create a real match unless you intend to test it; cancel the invitation or leave the queue afterward where applicable.
+
+Run `node --test tests/api-client.test.js` for mock contract tests.
+
 ## Blockers
-Team A's checked-in Flask server has no account creation, history, language edit, or guess submission routes. The online board is therefore read-only, using Team A's account language. Do not simulate server guesses or account creation. CORS or a same-origin proxy is required for browser access to a different origin; an HTTPS frontend requires an HTTPS backend. No production server URL is assumed. The integration needs live two-account browser testing.
+Team A's checked-in Flask code still lacks registration, guess submission, history and language-edit routes. Signup retains the original form and validation but reports that registration is unavailable rather than pretending success. No production base URL or live server access has been confirmed. Online gameplay is not claimed or simulated.
