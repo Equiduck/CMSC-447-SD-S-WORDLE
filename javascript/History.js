@@ -6,7 +6,6 @@ const calendarElement = document.getElementById('calendar');
 const calendarReturnButton = document.getElementById('calendarReturn');
 const gameHistory = document.getElementById('gameHistoryPopup')
 
-
 let currentDate = new Date();
 
 function updateCalendar() {
@@ -188,3 +187,25 @@ function signoutFunction(event) {
 
 
 signoutButton.addEventListener('click', signoutFunction);
+
+//info button
+const infoButton = document.getElementById('infoButton');
+const infoExit = document.getElementById('infoExit')
+const infoPopup = document.querySelector('.infoPopup')
+
+function openInfo() {
+    if (!container.classList.contains("active")){
+        container.classList.toggle('active');
+        infoPopup.classList.toggle('active');
+    };
+}
+
+function closeInfo() {
+    if (container.classList.contains("active")){
+        container.classList.toggle('active');
+        infoPopup.classList.toggle('active');
+    };
+}
+
+infoButton.addEventListener('click', openInfo);
+infoExit.addEventListener('click', closeInfo);
