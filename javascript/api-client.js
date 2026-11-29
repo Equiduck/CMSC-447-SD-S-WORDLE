@@ -39,7 +39,7 @@
   }
 
   function configure(baseUrl) {
-    var normalized = String(baseUrl || "").replace(/\/+$/, "");
+    var normalized = String(baseUrl || "").trim().replace(/\/+$/, "");
     if (normalized && !/^https?:\/\/[^/]+/i.test(normalized)) {
       throw new ApiError("API base URL must use HTTP or HTTPS.", 0, null);
     }

@@ -33,10 +33,12 @@
     try {
       const state = await api.getMatchmaking();
       if (!open || version !== generation) return;
+      const wasQueued = queued;
       queued = Boolean(state && state.queued);
       controls();
       if (state && state.game_id && !queued) {
-        message("An active game is available. Select Resume Game.");
+        if (wasQueued) enter(state.game_id);
+        else message("An active game is available. Select Resume Game.");
       } else if (queued) {
         message("Searching for an opponent…");
         schedule(version);
@@ -70,7 +72,10 @@
         message(result && result.note || "No unfinished game found.");
       }
     } catch (error) {
-      if (open && version === generation) message(error.message || "Unable to contact Team A.");
+      if (open && version === generation) {
+        message(error.message || "Unable to contact Team A.");
+        if (queued && error.status !== 401) schedule(version);
+      }
     } finally {
       busy = false;
       controls();

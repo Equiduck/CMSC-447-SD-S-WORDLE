@@ -211,3 +211,14 @@ h2 {
     justify-content: right;
     text-align: right;
 }
+
+/* Only the expanded online selector and login need extra space. */
+.popup:has(#online-options:not([hidden])), .loginPopup {
+    height: auto;
+    min-height: 270px;
+    max-height: calc(100dvh - 24px);
+    max-width: calc(100vw - 24px);
+    overflow: auto;
+    box-sizing: border-box;
+    padding-bottom: 12px;
+}
