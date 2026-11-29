@@ -40,10 +40,13 @@
                         <a href = "#" class = "playButton" id = "playButton"> Play</a>
                         <a href = "#" class = "averageButton" id = "loginButton"> Log in</a>
                         <a href = "#" class = "averageButton" id = "signupButton"> Sign up</a>
+                        <button type="button" class="averageButton" id="serverSettingsButton">Server settings</button>
                     </div>
 
                     <p id = "currentDate"></p>
                     <p id = "success"></p>
+                    <p id = "accountStatus" class="accountStatus">Not signed in</p>
+                    <button type="button" class="averageButton" id="signOutStart" hidden>Sign out</button>
 
             </div> 
         </div>  
@@ -69,6 +72,14 @@
                     <button type="button" class="averageButton" data-invite="cancel">Cancel Invite</button>
                 </div>
                 <p id="invite-status" role="status" aria-live="polite"></p>
+            </fieldset>
+            <fieldset id="online-controls" hidden>
+                <p id="online-status" role="status" aria-live="polite">Find an opponent or resume an active game.</p>
+                <div>
+                    <button type="button" class="averageButton" data-online="match">Quick Match</button>
+                    <button type="button" class="averageButton" data-online="resume">Resume Game</button>
+                    <button type="button" class="averageButton" id="cancelMatchButton" hidden>Cancel Queue</button>
+                </div>
             </fieldset>
         </div>
 
@@ -109,6 +120,20 @@
                 <br>
                 <button type="submit" id = "signupSubmit" >Sign up</button>
                 <p id = "signupWarning"></p>
+            </form>
+        </div>
+
+        <div class="serverPopup" id="serverPopup">
+            <div class="top">
+                <a href="#" class="exitButton" id="exitServer">&times;</a>
+            </div>
+            <form id="serverForm">
+                <h1>Server settings</h1>
+                <p>Enter Team A's backend URL.</p>
+                <label for="apiBaseUrl">Backend URL</label>
+                <input type="url" id="apiBaseUrl" placeholder="http://127.0.0.1:5000" autocomplete="url" required>
+                <button type="submit" class="averageButton" id="saveServerButton">Save Server</button>
+                <p id="serverStatus" role="status" aria-live="polite"></p>
             </form>
         </div>
 

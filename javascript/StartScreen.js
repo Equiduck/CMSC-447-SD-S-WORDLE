@@ -10,13 +10,26 @@ const playChoices = [...document.querySelectorAll(".choiceButton")];
 const inviteControls = document.getElementById("invite-controls");
 const inviteId = document.getElementById("invite-id");
 const inviteStatus = document.getElementById("invite-status");
+const onlineControls = document.getElementById("online-controls");
+const onlineStatus = document.getElementById("online-status");
+const cancelMatchButton = document.getElementById("cancelMatchButton");
 const loginButton = document.getElementById('loginButton');
 const signupButton = document.getElementById('signupButton');
 const loginPopup = document.querySelector('.loginPopup');
 const signupPopup = document.querySelector('.signupPopup');
+const serverPopup = document.querySelector('.serverPopup');
+const serverSettingsButton = document.getElementById("serverSettingsButton");
+const serverForm = document.getElementById("serverForm");
+const apiBaseUrl = document.getElementById("apiBaseUrl");
+const serverStatus = document.getElementById("serverStatus");
+const exitServer = document.getElementById("exitServer");
+const accountStatus = document.getElementById("accountStatus");
+const signOutStart = document.getElementById("signOutStart");
 const exitLogin = document.getElementById('exitLogin');
 const exitSignup = document.getElementById('exitSignup');
 const GAME_KEY = "shared-wordle-active-game";
+const GAME_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const POLL_INTERVAL_MS = 3000;
 
 const finalLogin = document.getElementById('submit');
 const username = document.getElementById('username');
@@ -30,6 +43,13 @@ const signupPassword = document.getElementById('signupPassword');
 
 let selectedLanguage = null;
 let selectedMode = null;
+let pendingOnlineAction = null;
+let pendingOnlineLanguage = null;
+let queueActive = false;
+let queueTimer = null;
+let queueGeneration = 0;
+let inviteTimer = null;
+let inviteGeneration = 0;
 
 function clearSavedGame() {
     try {
@@ -50,10 +70,63 @@ function rememberChoice(key, value) {
     }
 }
 
+function apiErrorMessage(error) {
+    if (!WordleApi.getBaseUrl()) {
+        return "Set Team A's backend URL under Server settings first.";
+    }
+    if (error && error.status === 401) {
+        return "Your login expired. Please sign in again.";
+    }
+    if (error && error.status === 403) {
+        return "This account is not a participant in that game.";
+    }
+    if (error && error.status === 404) {
+        return "Team A could not find that game or account.";
+    }
+    if (error && error.status === 409) {
+        return error.message || "You are already in an active game.";
+    }
+    if (error && error.status === 0) {
+        return "Could not reach Team A. Check the server URL and CORS settings.";
+    }
+    return (error && error.message) || "Unable to contact Team A.";
+}
+
+function updateAccountStatus() {
+    const session = WordleApi.getSession();
+    const signedIn = WordleApi.isAuthenticated();
+    accountStatus.textContent = signedIn
+        ? "Signed in as " + (session.username || "player")
+        : "Not signed in";
+    signOutStart.hidden = !session;
+}
+
+function goToOnlineGame(gameId) {
+    if (!GAME_ID_PATTERN.test(String(gameId || ""))) {
+        onlineStatus.textContent = "Team A returned an invalid game ID.";
+        return;
+    }
+    window.location.assign("index.html?mode=human&game=" + encodeURIComponent(gameId));
+}
+
+function stopQueuePolling() {
+    clearTimeout(queueTimer);
+    queueTimer = null;
+    queueGeneration += 1;
+}
+
+function stopInvitePolling() {
+    clearTimeout(inviteTimer);
+    inviteTimer = null;
+    inviteGeneration += 1;
+}
+
 function resetToLanguageStep() {
     selectedLanguage = null;
     selectedMode = null;
     inviteControls.hidden = true;
+    onlineControls.hidden = true;
+    cancelMatchButton.hidden = true;
     playChoices[0].hidden = false;
     playChoices[1].hidden = false;
     popupTitle.textContent = "Language Selector";
@@ -111,7 +184,29 @@ function closeSignup() {
 }
 
 function closeSelector() {
+    stopQueuePolling();
+    stopInvitePolling();
     if (container.classList.contains("active")) toggle();
+}
+
+function openServerSettings() {
+    stopQueuePolling();
+    stopInvitePolling();
+    apiBaseUrl.value = WordleApi.getBaseUrl();
+    serverStatus.textContent = apiBaseUrl.value
+        ? "Current server: " + apiBaseUrl.value
+        : "No backend URL configured.";
+    container.classList.add("active");
+    serverPopup.classList.add("active");
+}
+
+function closeServerSettings() {
+    serverPopup.classList.remove("active");
+    if (!popup.classList.contains("active") &&
+        !loginPopup.classList.contains("active") &&
+        !signupPopup.classList.contains("active")) {
+        container.classList.remove("active");
+    }
 }
 
 function showPlayTypeStep(language) {
@@ -119,7 +214,7 @@ function showPlayTypeStep(language) {
     selectedMode = null;
     popupTitle.textContent = "Type of Play";
     popupDescription.textContent = "Select Your Play of Game";
-    playChoices[0].textContent = "Human";
+    playChoices[0].textContent = "Human (Online)";
     playChoices[1].textContent = "CPU";
     playChoices[2].textContent = "Invite a Friend";
     playChoices[2].hidden = false;
@@ -153,6 +248,152 @@ function showDifficultyStep() {
     });
 }
 
+function showInviteStep() {
+    stopQueuePolling();
+    stopInvitePolling();
+    popupTitle.textContent = "Invite a Friend";
+    popupDescription.textContent = "Online games use your Team A account's language.";
+    playChoices.forEach(choice => { choice.hidden = true; });
+    onlineControls.hidden = true;
+    const savedGameId = WordleApi.getSavedGameId() || "";
+    inviteId.value = savedGameId;
+    inviteStatus.textContent = savedGameId
+        ? "Checking your saved game..."
+        : "Create an invitation or paste a friend's game ID.";
+    inviteControls.hidden = false;
+    if (GAME_ID_PATTERN.test(savedGameId)) {
+        scheduleInvitePoll(savedGameId, inviteGeneration);
+    }
+}
+
+function showQueueState(active) {
+    queueActive = active;
+    cancelMatchButton.hidden = !active;
+    document.querySelectorAll("[data-online]").forEach(button => {
+        button.disabled = active && button.dataset.online === "match";
+    });
+}
+
+function scheduleQueuePoll(generation) {
+    clearTimeout(queueTimer);
+    queueTimer = setTimeout(function () {
+        pollMatchmaking(generation);
+    }, POLL_INTERVAL_MS);
+}
+
+async function pollMatchmaking(generation) {
+    if (!queueActive || generation !== queueGeneration) return;
+    try {
+        const result = await WordleApi.getMatchmaking();
+        if (!queueActive || generation !== queueGeneration) return;
+        if (result && result.game_id) {
+            showQueueState(false);
+            stopQueuePolling();
+            goToOnlineGame(result.game_id);
+            return;
+        }
+        if (!result || !result.queued) {
+            showQueueState(false);
+            onlineStatus.textContent = "Matchmaking ended without a game. Try again.";
+            return;
+        }
+        scheduleQueuePoll(generation);
+    } catch (error) {
+        if (!queueActive || generation !== queueGeneration) return;
+        onlineStatus.textContent = apiErrorMessage(error) + " Retrying...";
+        if (error.status === 401 || error.status === 403 || error.status === 404) {
+            showQueueState(false);
+            onlineStatus.textContent = apiErrorMessage(error);
+        } else {
+            scheduleQueuePoll(generation);
+        }
+    }
+}
+
+async function restoreQueueState() {
+    if (!WordleApi.isAuthenticated()) return;
+    const generation = ++queueGeneration;
+    onlineStatus.textContent = "Checking for an active or queued game...";
+    try {
+        const result = await WordleApi.getMatchmaking();
+        if (generation !== queueGeneration || onlineControls.hidden) return;
+        if (result && result.game_id) {
+            goToOnlineGame(result.game_id);
+            return;
+        }
+        if (result && result.queued) {
+            showQueueState(true);
+            onlineStatus.textContent = "You are still in matchmaking.";
+            scheduleQueuePoll(generation);
+            return;
+        }
+        showQueueState(false);
+        onlineStatus.textContent = "Find an opponent or resume an active game.";
+    } catch (error) {
+        if (generation === queueGeneration) {
+            onlineStatus.textContent = apiErrorMessage(error);
+        }
+    }
+}
+
+function showOnlineStep() {
+    popupTitle.textContent = "Online Play";
+    popupDescription.textContent = "Use your Team A account to find or resume a game.";
+    playChoices.forEach(choice => { choice.hidden = true; });
+    inviteControls.hidden = true;
+    onlineControls.hidden = false;
+    restoreQueueState();
+}
+
+function scheduleInvitePoll(gameId, generation) {
+    clearTimeout(inviteTimer);
+    inviteTimer = setTimeout(function () {
+        pollInvite(gameId, generation);
+    }, POLL_INTERVAL_MS);
+}
+
+async function pollInvite(gameId, generation) {
+    if (generation !== inviteGeneration) return;
+    try {
+        const game = await WordleApi.getGame(gameId);
+        if (generation !== inviteGeneration) return;
+        if (game.status === "waiting") {
+            inviteStatus.textContent = "Waiting for a friend. Share the invitation ID.";
+            scheduleInvitePoll(gameId, generation);
+            return;
+        }
+        if (game.status === "started") {
+            inviteStatus.textContent = "Both players joined. Opening the game...";
+            goToOnlineGame(game.gameId);
+            return;
+        }
+        inviteStatus.textContent = "Game status: " + game.status;
+    } catch (error) {
+        if (generation === inviteGeneration) {
+            inviteStatus.textContent = apiErrorMessage(error);
+            if (error.status !== 401 && error.status !== 403 && error.status !== 404) {
+                scheduleInvitePoll(gameId, generation);
+            }
+        }
+    }
+}
+
+function handleInviteGame(game) {
+    stopInvitePolling();
+    inviteId.value = game.gameId;
+    if (game.status === "started") {
+        inviteStatus.textContent = "Both players joined. Opening the game...";
+        goToOnlineGame(game.gameId);
+        return;
+    }
+    if (game.status === "waiting") {
+        inviteStatus.textContent = "Waiting for a friend. Share the invitation ID.";
+        scheduleInvitePoll(game.gameId, inviteGeneration);
+        return;
+    }
+    inviteStatus.textContent = "Game status: " + game.status;
+}
+
 playChoices.forEach((choice) => {
     choice.addEventListener("click", (event) => {
         if (choice.dataset.language) {
@@ -165,17 +406,30 @@ playChoices.forEach((choice) => {
         if (choice.dataset.mode === "invite") {
             event.preventDefault();
             if (!WordleApi.isAuthenticated()) {
+                pendingOnlineAction = "invite";
+                pendingOnlineLanguage = selectedLanguage;
                 closeSelector();
                 openLogin();
                 document.getElementById("warning").textContent = "Log in to create or join an invitation.";
                 return;
             }
-            popupTitle.textContent = "Invite a Friend";
-            popupDescription.textContent = "Online games use your Team A account's language.";
-            playChoices.forEach(item => { item.hidden = true; });
-            inviteId.value = WordleApi.getSavedGameId() || "";
-            inviteStatus.textContent = "Create an invitation or paste a friend's game ID.";
-            inviteControls.hidden = false;
+            showInviteStep();
+            return;
+        }
+
+        if (choice.dataset.mode === "human") {
+            event.preventDefault();
+            rememberChoice("shared-wordle-language", selectedLanguage);
+            rememberChoice("shared-wordle-mode", "human");
+            if (!WordleApi.isAuthenticated()) {
+                pendingOnlineAction = "online";
+                pendingOnlineLanguage = selectedLanguage;
+                closeSelector();
+                openLogin();
+                document.getElementById("warning").textContent = "Log in to play online.";
+                return;
+            }
+            showOnlineStep();
             return;
         }
 
@@ -213,24 +467,74 @@ inviteControls.addEventListener("click", async (event) => {
         return;
     }
     inviteControls.disabled = true;
-    inviteStatus.textContent = "Contacting Team A…";
+    inviteStatus.textContent = "Contacting Team A...";
     try {
         if (action === "cancel") {
             await WordleApi.cancelGame(id);
+            stopInvitePolling();
             inviteId.value = "";
             inviteStatus.textContent = "Invitation cancelled.";
         } else {
             const game = await (action === "create" ? WordleApi.createGame() :
                 action === "join" ? WordleApi.joinGame(id) : WordleApi.getGame(id));
-            inviteId.value = game.gameId;
-            inviteStatus.textContent = game.status === "waiting" ? "Waiting for a friend. Share the invitation ID." :
-                game.status === "started" ? "Both players joined. Online guessing is not available yet." :
-                "Game status: " + game.status;
+            handleInviteGame(game);
         }
     } catch (error) {
-        inviteStatus.textContent = error.message || "Unable to contact Team A.";
+        inviteStatus.textContent = apiErrorMessage(error);
     } finally {
         inviteControls.disabled = false;
+    }
+});
+
+onlineControls.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-online]");
+    if (!button || button.disabled || !WordleApi.isAuthenticated()) return;
+    button.disabled = true;
+    onlineStatus.textContent = "Contacting Team A...";
+    try {
+        if (button.dataset.online === "match") {
+            const generation = ++queueGeneration;
+            const result = await WordleApi.joinMatchmaking();
+            if (result && result.game_id) {
+                showQueueState(false);
+                stopQueuePolling();
+                goToOnlineGame(result.game_id);
+            } else if (result && result.queued) {
+                showQueueState(true);
+                onlineStatus.textContent = "Waiting for an opponent...";
+                scheduleQueuePoll(generation);
+            } else {
+                onlineStatus.textContent = "Team A returned an unexpected matchmaking response.";
+            }
+        } else if (button.dataset.online === "resume") {
+            const game = await WordleApi.resumeGame();
+            if (game && (game.status === "waiting" || game.status === "started")) {
+                goToOnlineGame(game.gameId);
+            } else {
+                onlineStatus.textContent = "No unfinished game was found.";
+            }
+        }
+    } catch (error) {
+        onlineStatus.textContent = apiErrorMessage(error);
+    } finally {
+        button.disabled = queueActive && button.dataset.online === "match";
+    }
+});
+
+cancelMatchButton.addEventListener("click", async () => {
+    if (!queueActive) return;
+    queueGeneration += 1;
+    clearTimeout(queueTimer);
+    queueTimer = null;
+    queueActive = false;
+    cancelMatchButton.hidden = true;
+    document.querySelectorAll("[data-online]").forEach(button => { button.disabled = false; });
+    onlineStatus.textContent = "Leaving matchmaking...";
+    try {
+        await WordleApi.leaveMatchmaking();
+        onlineStatus.textContent = "Matchmaking cancelled.";
+    } catch (error) {
+        onlineStatus.textContent = apiErrorMessage(error);
     }
 });
 
@@ -276,11 +580,23 @@ async function login(event) {
         password.value = "";
 
         localStorage.setItem('triggered', 'true');
+        updateAccountStatus();
 
         loginPopup.classList.remove('active');
         container.classList.remove('active');
 
         document.getElementById("success").innerHTML = "Successfully logged in";
+
+        const nextAction = pendingOnlineAction;
+        const nextLanguage = pendingOnlineLanguage;
+        pendingOnlineAction = null;
+        pendingOnlineLanguage = null;
+        if (nextAction) {
+            openSelector();
+            selectedLanguage = nextLanguage;
+            if (nextAction === "online") showOnlineStep();
+            else if (nextAction === "invite") showInviteStep();
+        }
 
     }
     else {
@@ -331,8 +647,38 @@ exitLogin.addEventListener('click', closeLogin);
 signupButton.addEventListener('click', openSignup);
 exitSignup.addEventListener('click', closeSignup);
 
+serverSettingsButton.addEventListener("click", openServerSettings);
+exitServer.addEventListener("click", function (event) {
+    event.preventDefault();
+    closeServerSettings();
+});
+serverForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    try {
+        const baseUrl = WordleApi.configure(apiBaseUrl.value.trim());
+        updateAccountStatus();
+        serverStatus.textContent = baseUrl
+            ? "Server saved. Sign in to use online play."
+            : "Server URL cleared.";
+    } catch (error) {
+        serverStatus.textContent = apiErrorMessage(error);
+    }
+});
+signOutStart.addEventListener("click", function () {
+    stopQueuePolling();
+    stopInvitePolling();
+    if (queueActive) WordleApi.leaveMatchmaking().catch(function () {});
+    queueActive = false;
+    WordleApi.clearSession();
+    localStorage.setItem("triggered", "false");
+    updateAccountStatus();
+    document.getElementById("success").textContent = "Signed out";
+});
+
 //Add a function call for when the login button is pressed
 finalLogin.closest('form').addEventListener('submit', login);
 
 //Add a function call for when the login button is pressed
 finalSignup.closest('form').addEventListener('submit', signup);
+
+updateAccountStatus();

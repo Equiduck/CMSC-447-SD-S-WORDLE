@@ -11,6 +11,14 @@
   var tiles = row ? row.querySelectorAll('[data-testid="tile"]') : [];
   var locked = false;
   var waiting = false;
+  var nativeInput = document.getElementById("nativeKeyboardInput");
+  var nativeKeyboardSpacer = document.getElementById("nativeKeyboardSpacer");
+  var mobileLetterClues = document.getElementById("mobileLetterClues");
+  var mobileLetterCluesLetters = document.getElementById("mobileLetterCluesLetters");
+  var mobileKeyboardToggle = document.getElementById("mobileLetterKeyboardToggle");
+  var onscreenKeyboard = document.getElementById("onscreenKeyboard");
+  var mobileKeyboardQuery = window.matchMedia("(max-width: 700px), (pointer: coarse)");
+  var activeRowScrollFrame = 0;
 
   function ordinal(value) {
     var remainder = value % 100;
@@ -36,6 +44,128 @@
         ordinal(i + 1) + " letter, " + (letter ? letter.toUpperCase() : "empty"),
       );
     }
+    syncNativeInput();
+  }
+
+  function syncNativeInput() {
+    if (nativeInput) nativeInput.value = letters.join("");
+  }
+
+  function refreshInputMode() {
+    var checkbox = document.getElementById("keyboardElement");
+    var onscreenOnly = Boolean(checkbox && checkbox.checked);
+    var mobile = mobileKeyboardQuery.matches;
+
+    document.body.classList.toggle("native-keyboard-mode", mobile);
+    document.body.classList.toggle("onscreen-keyboard-only", onscreenOnly);
+
+    if (!mobile || onscreenOnly) {
+      if (nativeInput) nativeInput.blur();
+    }
+    updateKeyboardSpace();
+  }
+
+  function setKeyboardExpanded(expanded) {
+    document.body.classList.toggle("mobile-keyboard-expanded", expanded);
+    if (mobileKeyboardToggle) {
+      mobileKeyboardToggle.setAttribute("aria-expanded", String(expanded));
+      mobileKeyboardToggle.textContent = expanded ? "Hide" : "Keyboard";
+    }
+  }
+
+  function focusNativeKeyboard() {
+    refreshInputMode();
+    if (!document.body.classList.contains("native-keyboard-mode") ||
+      document.body.classList.contains("onscreen-keyboard-only") ||
+      locked || waiting ||
+      !nativeInput) {
+      return;
+    }
+
+    setKeyboardExpanded(false);
+    try {
+      nativeInput.focus({ preventScroll: true });
+    } catch (error) {
+      nativeInput.focus();
+    }
+    nativeInput.setSelectionRange(nativeInput.value.length, nativeInput.value.length);
+    scheduleActiveRowScroll();
+  }
+
+  function renderLetterClues() {
+    if (!mobileLetterCluesLetters) return;
+
+    mobileLetterCluesLetters.replaceChildren();
+    var clueCount = 0;
+    var keys = document.querySelectorAll(".keyboard-Container button");
+    for (var i = 0; i < keys.length; i += 1) {
+      var letter = keys[i].textContent.trim().toUpperCase();
+      var state = keys[i].getAttribute("data-state");
+      if (!/^[A-Z]$/.test(letter) || !state) continue;
+
+      var clue = document.createElement("span");
+      clue.className = "mobile-letter-clues__letter";
+      clue.textContent = letter;
+      clue.setAttribute("data-state", state);
+      clue.setAttribute("aria-label", letter + ": " + state);
+      mobileLetterCluesLetters.appendChild(clue);
+      clueCount += 1;
+    }
+
+    if (mobileLetterClues) mobileLetterClues.classList.toggle("has-clues", clueCount > 0);
+  }
+
+  function updateKeyboardSpace() {
+    if (!nativeKeyboardSpacer) return;
+
+    var viewport = window.visualViewport;
+    var keyboardOpen = document.body.classList.contains("native-keyboard-mode") &&
+      !document.body.classList.contains("onscreen-keyboard-only") &&
+      nativeInput &&
+      document.activeElement === nativeInput &&
+      viewport;
+    var overlap = keyboardOpen
+      ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
+      : 0;
+
+    nativeKeyboardSpacer.style.height = overlap + "px";
+  }
+
+  function scrollRowIntoView(targetRow) {
+    if (!targetRow) return;
+    var viewport = window.visualViewport;
+    var viewportTop = viewport ? viewport.offsetTop : 0;
+    var viewportHeight = viewport ? viewport.height : window.innerHeight;
+    var viewportBottom = viewportTop + viewportHeight;
+    var rowBounds = targetRow.getBoundingClientRect();
+    var topMargin = mobileLetterClues &&
+      window.getComputedStyle(mobileLetterClues).display !== "none"
+      ? mobileLetterClues.offsetHeight + 8
+      : 12;
+    var bottomMargin = 12;
+    var offset = 0;
+
+    if (rowBounds.bottom > viewportBottom - bottomMargin) {
+      offset = rowBounds.bottom - viewportBottom + bottomMargin;
+    } else if (rowBounds.top < viewportTop + topMargin) {
+      offset = rowBounds.top - viewportTop - topMargin;
+    }
+
+    if (offset !== 0) window.scrollBy(0, offset);
+  }
+
+  function keepActiveRowVisible() {
+    if (!nativeInput || document.activeElement !== nativeInput) return;
+    scrollRowIntoView(row);
+  }
+
+  function scheduleActiveRowScroll() {
+    if (activeRowScrollFrame) window.cancelAnimationFrame(activeRowScrollFrame);
+    activeRowScrollFrame = window.requestAnimationFrame(function () {
+      activeRowScrollFrame = 0;
+      updateKeyboardSpace();
+      keepActiveRowVisible();
+    });
   }
 
   function add(letter) {
@@ -125,16 +255,92 @@
     waiting = false;
     if (event.detail && typeof event.detail.nextRow === "number") {
       selectRow(event.detail.nextRow);
+      focusNativeKeyboard();
     }
   });
 
   document.addEventListener("wordle:gameover", function () {
     locked = true;
     waiting = false;
+    if (nativeInput) nativeInput.blur();
+  });
+
+  document.addEventListener("wordle:cputyping", function (event) {
+    if (!event.detail ||
+      typeof event.detail.rowIndex !== "number" ||
+      !document.body.classList.contains("native-keyboard-mode") ||
+      document.body.classList.contains("onscreen-keyboard-only") ||
+      !nativeInput ||
+      document.activeElement !== nativeInput) {
+      return;
+    }
+    window.requestAnimationFrame(function () {
+      scrollRowIntoView(boardRows[event.detail.rowIndex]);
+    });
+  });
+
+  if (nativeInput) {
+    nativeInput.addEventListener("focus", scheduleActiveRowScroll);
+    nativeInput.addEventListener("blur", function () {
+      if (activeRowScrollFrame) {
+        window.cancelAnimationFrame(activeRowScrollFrame);
+        activeRowScrollFrame = 0;
+      }
+      updateKeyboardSpace();
+    });
+
+    nativeInput.addEventListener("input", function () {
+      if (locked || waiting) {
+        syncNativeInput();
+        return;
+      }
+
+      var value = nativeInput.value.toLowerCase().replace(/[^a-z]/g, "").slice(0, COLUMNS);
+      if (value.length === letters.length && value !== letters.join("")) {
+        while (letters.length > 0) remove();
+      }
+      while (letters.length > value.length) remove();
+      for (var i = letters.length; i < value.length; i += 1) add(value[i]);
+      syncNativeInput();
+    });
+  }
+
+  if (mobileKeyboardToggle) {
+    mobileKeyboardToggle.addEventListener("click", function () {
+      var expanded = !document.body.classList.contains("mobile-keyboard-expanded");
+      if (expanded) {
+        if (nativeInput) nativeInput.blur();
+        setKeyboardExpanded(true);
+        updateKeyboardSpace();
+        if (onscreenKeyboard && typeof onscreenKeyboard.scrollIntoView === "function") {
+          onscreenKeyboard.scrollIntoView({ block: "nearest" });
+        }
+      } else {
+        setKeyboardExpanded(false);
+        focusNativeKeyboard();
+      }
+    });
+  }
+
+  document.addEventListener("click", function (event) {
+    if (!document.body.classList.contains("native-keyboard-mode") ||
+      document.body.classList.contains("onscreen-keyboard-only") ||
+      event.target.closest("a, button, input, label") ||
+      !event.target.closest(".board, .player-layout")) {
+      return;
+    }
+    focusNativeKeyboard();
   });
 
   document.addEventListener("keydown", function (event) {
-    
+    if (event.target === nativeInput) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        submitGuess();
+      }
+      return;
+    }
+
     //Check if keyboard has been disabled
     var checkbox = document.getElementById("keyboardElement");
 
@@ -157,6 +363,8 @@
     
   });
 
+  document.addEventListener("wordle:keystates", renderLetterClues);
+
   
   document.addEventListener("click", function (event) {
     var button = event.target.closest(".keyboard-Container button");
@@ -173,6 +381,7 @@
   });
 
   window.WordleInput = {
+    focusNativeKeyboard: focusNativeKeyboard,
     getState: function () {
       return {
         rowIndex: rowIndex,
@@ -185,8 +394,19 @@
       letters = Array.isArray(draft) ? draft.slice(0, COLUMNS) : [];
       waiting = Boolean(isWaiting);
       render();
+      focusNativeKeyboard();
     },
+    refreshMode: refreshInputMode,
   };
 
   render();
+  renderLetterClues();
+  refreshInputMode();
+  if (mobileKeyboardQuery.addEventListener) {
+    mobileKeyboardQuery.addEventListener("change", refreshInputMode);
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", scheduleActiveRowScroll);
+  }
+  window.setTimeout(focusNativeKeyboard, 0);
 })();

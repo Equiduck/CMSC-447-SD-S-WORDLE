@@ -205,6 +205,7 @@
       var letter = keys[i].textContent.trim().toLowerCase();
       if (keyStates[letter]) keys[i].setAttribute("data-state", keyStates[letter]);
     }
+    document.dispatchEvent(new CustomEvent("wordle:keystates"));
   }
 
   function restoreBoard() {
@@ -384,6 +385,9 @@
       finish("none");
       return;
     }
+    document.dispatchEvent(new CustomEvent("wordle:cputyping", {
+      detail: { rowIndex: cpuRow },
+    }));
     typeWord(cpuRow, cpuGuess, function () {
       paintRow(cpuRow, cpuGuess, cpuFeedback, function () {
         if (cpuGuess === game.answer) {

@@ -6,6 +6,35 @@
   box-sizing: border-box;
 }
 
+a,
+button,
+label,
+input {
+  -webkit-tap-highlight-color: transparent;
+}
+
+a,
+button,
+label {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+a:focus:not(:focus-visible),
+button:focus:not(:focus-visible) {
+  outline: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  a:focus,
+  button:focus,
+  label:focus-within {
+    outline: none;
+  }
+}
+
 html,
 body,
 #root {
@@ -272,6 +301,50 @@ input:checked + .slider:before {
 
   visibility: visible;
 
+}
+
+@media (max-width: 600px) {
+  header {
+    padding: 10px 8px;
+    overflow-x: auto;
+  }
+
+  nav a {
+    display: inline-block;
+    margin-right: 8px;
+    padding: 8px 2px;
+  }
+
+  h1 {
+    font-size: clamp(1.6rem, 8vw, 2rem);
+    margin: 12px 10px;
+  }
+
+  .optionsPopup {
+    box-sizing: border-box;
+    width: min(550px, calc(100vw - 24px));
+    height: auto;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    padding-bottom: 20px;
+  }
+
+  .option h2 {
+    padding-left: 16px;
+    font-size: 17px;
+  }
+
+  .optionsLayout {
+    padding-right: 16px;
+  }
+
+  .optionsPopup p {
+    padding-left: 16px;
+  }
+
+  .signout {
+    width: auto;
+  }
 }
 
 

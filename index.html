@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
+    />
     <meta name="color-scheme" content="light" />
     <meta
       name="description"
@@ -33,6 +36,7 @@
     <link rel="stylesheet" href="./styles/keyboard.css"/>
     <link rel="stylesheet" href="./styles/player.css"/>
     <link rel="stylesheet" href="./styles/end-screen.css"/>
+    <link rel="stylesheet" href="./styles/online-game.css"/>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css">
   </head>
 
@@ -54,8 +58,39 @@
 
         <h1>Shared-State Wordle</h1>
 
+        <section class="online-game-status" id="online-game-status" hidden aria-live="polite">
+          <h2 id="online-game-heading">Online Game</h2>
+          <p id="online-game-message"></p>
+          <p class="online-game-id" id="online-game-id"></p>
+          <div class="online-game-actions">
+            <button type="button" id="online-refresh-button">Refresh</button>
+            <a href="StartScreen.html">Main Menu</a>
+          </div>
+        </section>
+
          <!--turn indicator -->
         <h2 id="turn-indicator">Player 1's Turn</h2>
+
+        <div class="mobile-letter-clues" id="mobileLetterClues">
+          <div class="mobile-letter-clues__header">
+            <span>Letter clues</span>
+            <button
+              class="mobile-letter-clues__toggle"
+              id="mobileLetterKeyboardToggle"
+              type="button"
+              aria-controls="onscreenKeyboard"
+              aria-expanded="false"
+            >
+              Keyboard
+            </button>
+          </div>
+          <div
+            class="mobile-letter-clues__letters"
+            id="mobileLetterCluesLetters"
+            role="status"
+            aria-live="polite"
+          ></div>
+        </div>
 
         <!-- Player 1 + Board + Player 2 -->
         <div class="player-layout">
@@ -100,7 +135,20 @@
       <script src="./javascript/api-client.js"></script>
       <script src="./javascript/board.js"></script>
 
-      <div class = "keyboard-Container">
+      <input
+        class="native-keyboard-input"
+        id="nativeKeyboardInput"
+        type="text"
+        inputmode="text"
+        maxlength="5"
+        autocomplete="off"
+        autocapitalize="characters"
+        autocorrect="off"
+        spellcheck="false"
+        aria-label="Enter your five-letter guess"
+      >
+
+      <div class = "keyboard-Container" id="onscreenKeyboard">
 
       <!-- First line of keyboard -->
       <button class="button">Q</button>
@@ -143,6 +191,12 @@
       </div>
     </div>
   </div>
+
+    <div
+      class="native-keyboard-spacer"
+      id="nativeKeyboardSpacer"
+      aria-hidden="true"
+    ></div>
 
     <div class = "optionsPopup" id = "optionsPopup">
 
@@ -238,6 +292,7 @@
     <script src="./javascript/game-colors.js"></script>
     <script src="./javascript/end-screen.js"></script>
     <script src="./javascript/key-input.js"></script>
+    <script src="./javascript/online-game.js"></script>
     <script src = "./javascript/Options.js"></script>
   </body>
 </html>

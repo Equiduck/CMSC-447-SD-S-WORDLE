@@ -75,6 +75,13 @@ function highContrastMode() {
 function disableKeys() {
     var checkbox = document.getElementById("keyboardElement");
     saveOption(OPTION_KEYS.keyboardOnly, checkbox.checked);
+    document.body.classList.toggle("onscreen-keyboard-only", checkbox.checked);
+    if (window.WordleInput && window.WordleInput.refreshMode) {
+        window.WordleInput.refreshMode();
+        if (!checkbox.checked && window.WordleInput.focusNativeKeyboard) {
+            window.WordleInput.focusNativeKeyboard();
+        }
+    }
 }
 
 var savedDarkMode = readOption(OPTION_KEYS.darkMode);
@@ -91,4 +98,5 @@ if (savedHighContrast !== null) {
 }
 if (savedKeyboardOnly !== null) {
     document.getElementById("keyboardElement").checked = savedKeyboardOnly === "true";
+    disableKeys();
 }
