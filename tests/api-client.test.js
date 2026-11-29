@@ -138,6 +138,69 @@ test("unauthenticated requests fail before hitting the network", async () => {
   assert.equal(h.calls.length, 0);
 });
 
+test("signout invalidates an in-flight login response", async () => {
+  const stored = new Map();
+  let resolveFetch;
+  const fetchPromise = new Promise(resolve => { resolveFetch = resolve; });
+  const window = {
+    localStorage: {
+      getItem: key => stored.has(key) ? stored.get(key) : null,
+      setItem: (key, value) => stored.set(key, String(value)),
+      removeItem: key => stored.delete(key),
+    },
+    fetch: () => fetchPromise,
+  };
+  vm.runInNewContext(source, { window, Date, Promise, Number, String, Boolean, Error, JSON, encodeURIComponent });
+  const api = window.WordleApi;
+  api.configure("http://127.0.0.1:5000");
+
+  const pendingLogin = api.login({ username: "alice", password: "secret" });
+  api.clearSession();
+  resolveFetch({
+    ok: true,
+    status: 200,
+    text: async () => JSON.stringify(AUTH),
+  });
+
+  await assert.rejects(
+    pendingLogin,
+    error => error.status === 0 && /superseded/.test(error.message),
+  );
+  assert.equal(api.isAuthenticated(), false);
+});
+
+test("signout prevents a stale game response from restoring a saved game ID", async () => {
+  const stored = new Map();
+  let resolveFetch;
+  const fetchPromise = new Promise(resolve => { resolveFetch = resolve; });
+  const window = {
+    localStorage: {
+      getItem: key => stored.has(key) ? stored.get(key) : null,
+      setItem: (key, value) => stored.set(key, String(value)),
+      removeItem: key => stored.delete(key),
+    },
+    fetch: () => fetchPromise,
+  };
+  vm.runInNewContext(source, { window, Date, Promise, Number, String, Boolean, Error, JSON, encodeURIComponent });
+  const api = window.WordleApi;
+  api.configure("http://127.0.0.1:5000");
+  api.saveSession(AUTH);
+
+  const pendingGame = api.getGame(UUID);
+  api.clearSession();
+  resolveFetch({
+    ok: true,
+    status: 200,
+    text: async () => JSON.stringify(STARTED),
+  });
+
+  await assert.rejects(
+    pendingGame,
+    error => error.status === 0 && /superseded/.test(error.message),
+  );
+  assert.equal(api.getSavedGameId(), null);
+});
+
 test("changing the server clears the old session and game ID", async () => {
   const h = harness({"/users/login": {body: AUTH}, "/games": {body: {game_id: UUID, status: "waiting"}}});
   await h.api.login({username: "alice", password: "secret"});

@@ -70,9 +70,11 @@
   }
 
   function mergeKeyState(keyStates, letter, state) {
+    var normalizedLetter = String(letter || "").toUpperCase();
     if (rankSafe(state) &&
-      (!keyStates[letter] || rankSafe(state) > rankSafe(keyStates[letter]))) {
-      keyStates[letter] = state;
+      (!keyStates[normalizedLetter] ||
+        rankSafe(state) > rankSafe(keyStates[normalizedLetter]))) {
+      keyStates[normalizedLetter] = state;
     }
   }
 

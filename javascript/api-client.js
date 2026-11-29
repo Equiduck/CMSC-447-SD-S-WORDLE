@@ -5,6 +5,7 @@
   var BASE_URL_KEY = "shared-wordle-api-base-url";
   var SESSION_KEY = "shared-wordle-api-session";
   var GAME_ID_KEY = "shared-wordle-api-game-id";
+  var stateRevision = 0;
 
   function ApiError(message, status, body) {
     this.name = "ApiError";
@@ -81,7 +82,10 @@
       throw new ApiError("Invalid login response from Team A.", 0, null);
     }
     var previous = getSession();
-    if (previous && previous.user_id !== session.user_id) clearSavedGameId();
+    if (previous && previous.user_id !== session.user_id) {
+      stateRevision += 1;
+      clearSavedGameId();
+    }
     var saved = {
       user_id: session.user_id,
       username: session.username,
@@ -94,6 +98,7 @@
   }
 
   function clearSession() {
+    stateRevision += 1;
     storageRemove(SESSION_KEY);
     clearSavedGameId();
   }
@@ -127,6 +132,7 @@
     var requestOptions = options || {};
     var baseUrl = getBaseUrl();
     var session = getSession();
+    var requestRevision = stateRevision;
     var headers = { Accept: "application/json" };
     var body = requestOptions.body;
 
@@ -163,11 +169,20 @@
     }
 
     return networkRequest.catch(function () {
+      if (requestRevision !== stateRevision) {
+        throw new ApiError("The request was superseded by a session change.", 0, null);
+      }
       throw new ApiError("Unable to reach the API.", 0, null);
     }).then(function (response) {
+      if (requestRevision !== stateRevision) {
+        throw new ApiError("The request was superseded by a session change.", 0, null);
+      }
       if (response.status === 204) return null;
 
       return response.text().then(function (text) {
+        if (requestRevision !== stateRevision) {
+          throw new ApiError("The request was superseded by a session change.", 0, null);
+        }
         var data = text;
         try {
           data = text ? JSON.parse(text) : null;

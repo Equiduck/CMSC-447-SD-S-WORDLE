@@ -1,5 +1,6 @@
 //Sprint one tracking player turn and status 
 let typingTimer;
+const isOnlineMode = new URLSearchParams(window.location.search).get("mode") === "human";
 //Updates banner for players turn. As of right now it updates when you hit the enter key
 //Later when we start working on gameplay it will be updated to end when the players turn is properly over
 
@@ -34,7 +35,7 @@ function updatePlayerNames(game){
 const testGame = {
   player1: "Alice",
 };
-updatePlayerNames(testGame);
+if (!isOnlineMode) updatePlayerNames(testGame);
 
 //Player 1 starts for temporary testing 
 let currentPlayer = 1;
@@ -70,11 +71,13 @@ function updateTurnDisplay(){
 
 //Called only after an accepted guess 
 function advanceTurn(){
+	if (isOnlineMode) return;
 	currentPlayer = currentPlayer === 1 ? 2 : 1;
 	updateTurnDisplay();
 }
 
 document.addEventListener("keydown", function(event){
+		if (isOnlineMode) return;
 
 		//Anyother key besides enter being pressed means they are typing 
 
@@ -107,7 +110,7 @@ document.addEventListener("keydown", function(event){
 		}, 3000);
 	});
 
-updateTurnDisplay();
+if (!isOnlineMode) updateTurnDisplay();
 
 /**
  * Sprint 1: build the empty 6x5 grid.
