@@ -8,11 +8,13 @@
       name="description"
       content="Play Wordle against a local CPU opponent"
     />
+    
     <style>
       html { background-color: #fff; }
       html[data-theme="dark"],
       html[data-theme="dark"] body { background-color: #000; }
     </style>
+    
     <script>
       (function () {
         var dark = false;
@@ -24,6 +26,7 @@
         document.documentElement.style.colorScheme = dark ? "dark" : "light";
       })();
     </script>
+    
     <title>CPU Wordle</title>
     <!-- No build step: open this file directly, or serve the folder. -->
     <link rel="stylesheet" href="./styles/tokens.css" />
@@ -38,9 +41,9 @@
   <body>
     <div class="container">
       <header>
-
         <nav aria-label="Primary">
           <a href = "StartScreen.html" class = "signout" id = "signout"><i class = "fa-solid fa-arrow-right-from-bracket"></i></a>
+          <a href="#" id="infoButton"><i class="fa fa-fw fa-info-circle"></i> </a>
           <a href="StartScreen.html"><i class="fa fa-fw fa-home"></i> </a>
           <a href="index.html"><i class = "fa-solid fa-gamepad"></i></a>
           <a href="History.html"><i class="fa fa-fw fa-history"></i> </a> 
@@ -50,7 +53,6 @@
       </header>
          
       <div class="app">
-
         <h1>Shared-State Wordle</h1>
 
         <!--Display the selected game language-->
@@ -64,10 +66,8 @@
 
           <!-- Player 1-->
           <div class="player" id="player1">
-
             <h2 id="player1-name">Player 1</h2>
             <p class="status" id="player1-status">Thinking...</p>
-      
           </div>
 
           <div class="app">
@@ -79,31 +79,23 @@
           </header>
 
             <main class="app__main">
-            
               <div class="board-container">
-              
                 <div class="board" id="board" aria-label="Shared board"></div>
-            
               </div>
             </main>
         </div>
 
-
         <!-- Player 2 -->
         <div class="player" id="player2">
-          
           <h2 id="player2-name">Player 2</h2>
           <p class="status" id="player2-status">Waiting...</p>
-        
         </div>
-
       </div>
 
       <div class = "keyboard-Container">
 
       <!--Spanish keybaord instructions-->
       <div id="spanish-keyboard-tip" class="spanish-keyboard-tip" hidden>
-
           <button type="button" id="close-keyboard-tip" aria-label="Close Keyboard tip">&times;</button>
           <strong>Spanish Keyboard Tip</strong>
           <p>Press and hold A, E, I, O, U, or N to access accent options.</p>
@@ -167,23 +159,19 @@
   </div>
 
     <div class = "optionsPopup" id = "optionsPopup">
-
       <div class = "top">
                 <a href = "#" class = "optionsExitButton" id = "optionsExitButton"> &times</a>
       </div>
 
       <h1> Options</h1>
-
+      
       <div class = "option">
-
         <h2> Dark Theme</h2>
         
         <div class = "optionsLayout">
         <label class="switch">
-          
           <input type="checkbox" id = "darkTheme" onclick = "darkMode()">
           <span class="slider round"></span>
-
         </label>
         </div>
       </div>
@@ -191,17 +179,14 @@
       <hr>
 
       <div class = "option">
-
         <h2> High Contrast Mode</h2>
         <div class = "optionsLayout">
-        <label class="switch">
           
+        <label class="switch">
           <input type="checkbox" id = "highContrast" onclick = "highContrastMode()">
           <span class="slider round"></span>
-
         </label>
         </div>
-
       </div>
 
       <p> Contrast and colorblindness improvements</p>
@@ -209,14 +194,12 @@
       <hr>
 
       <div class = "option">
-
         <h2>Onscreen Keyboard Input Only</h2>
+        
         <div class = "optionsLayout">
         <label class="switch">
-          
           <input type="checkbox" id = "keyboardElement" onclick = "disableKeys()">
           <span class="slider round"></span>
-
         </label>
         </div>
       </div>
@@ -225,6 +208,21 @@
 
       <hr>
       
+    </div>
+
+    <div class = "infoPopup" id = "infoPopup">
+      <div class = "top">
+        <a href = "#" class = "infoExit" id = "infoExit">&times</a>
+      </div>
+
+      <h2>How To Play</h2>
+      <p>Play agianst another player or a CPU to guess a 5-letter<br>word. You have 3 guesses each, 6 in total, and take turns<br>guessing the word.</p>                
+      
+      <br>
+      <hr>
+
+      <h2>Cómo jugar</h2>
+      <p>Juega contra otro jugador o una CPU para adivinar una<br>palabra de 5 letras. Tienes 3 intentos de adivinar cada<br>uno, 6 en total, y te turnas para adivinar la palabra.</p>
     </div>
 
     <div
