@@ -10,7 +10,7 @@ if(languageDisplay){
   languageDisplay.textContent = gameLanguage === "es" ? "Language: Spanish" : "Language: English"
 }
 
-//Sprint one tracking player turn and status 
+// Player turn and status tracking
 let typingTimer;
 const isOnlineMode = new URLSearchParams(window.location.search).get("mode") === "human";
 //Updates banner for players turn. As of right now it updates when you hit the enter key
@@ -125,7 +125,7 @@ document.addEventListener("keydown", function(event){
 if (!isOnlineMode) updateTurnDisplay();
 
 /**
- * Sprint 1: build the empty 6x5 grid.
+ * Build the empty 6x5 grid.
  */
 (function () {
   "use strict";
