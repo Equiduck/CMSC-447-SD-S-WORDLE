@@ -9,7 +9,6 @@ const gameHistory = document.getElementById('gameHistoryPopup')
 let currentDate = new Date();
 
 function updateCalendar() {
-
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
 
@@ -25,56 +24,40 @@ function updateCalendar() {
   let datesHTML = '';
 
   for (let i = firstDayIndex; i > 0; i--) {
-
     const previousDate = new Date(year, month, 0 - i + 1);
     datesHTML += `<div class="date inactive">${previousDate.getDate()}</div>`;
-
   }
 
   for (let i = 1; i <= totalDays; i++) {
-
     const date = new Date(year, month, i);
     const activeClass = date.toDateString() === new Date().toDateString() ? 'active' : '';
     datesHTML += `<div class="date ${activeClass}">${i}</div>`;
-
-
   }
 
   for (let i = 1; i <= 7 - lastDayIndex; i++) {
-
     const nextDate = new Date(year, month + 1, i);
     datesHTML += `<div class="date inactive">${nextDate.getDate()}</div>`;
-
   }
 
   datesElement.innerHTML = datesHTML;
-
 }
 
 prevButton.addEventListener("click", () => {
-
     currentDate.setMonth(currentDate.getMonth() - 1);
     updateCalendar();
-
 })
 
 nextButton.addEventListener("click", () => {
-
     currentDate.setMonth(currentDate.getMonth() + 1);
     updateCalendar();
-
 })
 
 const delay = ms => new Promise(res => setTimeout(res, ms));
 
 const calendarToggle = async() => {
-
     calendarElement.classList.toggle('active');
-
     calendarReturnButton.classList.toggle('active');
-
     gameHistory.classList.toggle('active');
-
 }
 
 datesElement.addEventListener('click', calendarToggle);
@@ -122,18 +105,14 @@ exitButton.addEventListener('click', toggle);
 
 //Function to activate dark mode when checked
 function darkMode() {
-
     var checkbox = document.getElementById("darkTheme");
     document.documentElement.dataset.theme = checkbox.checked ? "dark" : "light";
 
     if (checkbox.checked == true) {
-    
         document.body.classList.add("dark-mode");
-
     }
     else {
-        document.body.classList.remove("dark-mode");
-       
+        document.body.classList.remove("dark-mode"); 
     }
 
     saveOption(OPTION_KEYS.darkMode, checkbox.checked);
@@ -141,11 +120,9 @@ function darkMode() {
 
 //Function to activate high contrast mode when checked
 function highContrastMode() {
-
     var checkbox = document.getElementById("highContrast");
 
     if (checkbox.checked == true) {
-
         document.body.classList.add("high-contrast-mode");
     }
     else {
@@ -171,22 +148,13 @@ if (savedHighContrast !== null) {
 const signoutButton = document.getElementById('signout');
 
 if (localStorage.getItem("triggered") == "true") {
-
   signoutButton.classList.toggle('active');
-
 }
 
 function signoutFunction(event) {
-
   signoutButton.classList.remove('active');
-
   localStorage.setItem('triggered', 'false');
-
-
 }
-
-
-signoutButton.addEventListener('click', signoutFunction);
 
 //info button
 const infoButton = document.getElementById('infoButton');
@@ -207,5 +175,6 @@ function closeInfo() {
     };
 }
 
+signoutButton.addEventListener('click', signoutFunction);
 infoButton.addEventListener('click', openInfo);
 infoExit.addEventListener('click', closeInfo);
