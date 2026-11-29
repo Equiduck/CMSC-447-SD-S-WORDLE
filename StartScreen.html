@@ -8,9 +8,11 @@
       name="description"
       content="Shared-state Wordle - Sprint 1 layout skeleton (separator bar + 6x5 grid)"
     />
+    
     <style>
       html { background-color: #e3e3e1; }
     </style>
+    
     <title>Shared-State Wordle - Sprint 1 skeleton</title>
     <!-- No build step: open this file directly, or serve the folder. -->
     <link rel="stylesheet" href="./styles/tokens.css" />
@@ -27,13 +29,18 @@
 
   </head>
     <body>  
+      <header>
+        <nav aria-label="Primary">
+          <a href="#" id="infoButton"><i class="fa fa-fw fa-info-circle"></i> </a>
+        </nav>
+      </header>
+
         <div class="container">  
             <div class = "centeredItems">
 
                     <img src = "Project-Photos/Wordle_Logo.svg" alt = "Two-Player Wordle Logo">
                     <h1><b>Two-Player Wordle</b></h1>
                     <h2>Wordle with a little twist...</h2>
-
 
                     <div type = "submit" class="buttons">
                         <a href = "#" class = "playButton" id = "playButton"> Play</a>
@@ -98,6 +105,18 @@
                 <button type="submit" id = "signupSubmit" >Sign up</button>
                 <p id = "signupWarning"></p>
             </form>
+        </div>
+
+        <div class = "infoPopup" id = "infoPopup">
+          <div class = "top">
+            <a href = "#" class = "infoExit" id = "infoExit">&times</a>
+          </div>
+
+            <h2>How To Play</h2>
+            <p>Play agianst another player or a CPU to guess a 5-letter<br>word. You have 3 guesses each, 6 in total, and take turns<br>guessing the word.</p>                
+            
+            <h2>Cómo jugar</h2>
+            <p>Juega contra otro jugador o una CPU para adivinar una<br>palabra de 5 letras. Tienes 3 intentos de adivinar cada<br>uno, 6 en total, y te turnas para adivinar la palabra.</p>
         </div>
 
         <script src = "./javascript/StartScreen.js"></script>
