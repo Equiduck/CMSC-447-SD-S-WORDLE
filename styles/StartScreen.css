@@ -211,3 +211,13 @@ h2 {
     justify-content: right;
     text-align: right;
 }
+
+/* Reuse the play popup for invitation controls. */
+.popup:has(#invite-controls:not([hidden])) {
+    height: auto;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow: auto;
+}
+#invite-controls { border: 0; margin: 0; min-width: 0; }
+#invite-id { width: 95%; box-sizing: border-box; }

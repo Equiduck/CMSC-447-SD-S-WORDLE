@@ -7,6 +7,9 @@ const exitButton = document.getElementById('exitButton');
 const popupTitle = document.getElementById("language-popup-title");
 const popupDescription = document.getElementById("language-popup-description");
 const playChoices = [...document.querySelectorAll(".choiceButton")];
+const inviteControls = document.getElementById("invite-controls");
+const inviteId = document.getElementById("invite-id");
+const inviteStatus = document.getElementById("invite-status");
 const loginButton = document.getElementById('loginButton');
 const signupButton = document.getElementById('signupButton');
 const loginPopup = document.querySelector('.loginPopup');
@@ -50,6 +53,9 @@ function rememberChoice(key, value) {
 function resetToLanguageStep() {
     selectedLanguage = null;
     selectedMode = null;
+    inviteControls.hidden = true;
+    playChoices[0].hidden = false;
+    playChoices[1].hidden = false;
     popupTitle.textContent = "Language Selector";
     popupDescription.textContent = "Please Select Your Preferred Game Language";
     playChoices[0].textContent = "English";
@@ -115,8 +121,9 @@ function showPlayTypeStep(language) {
     popupDescription.textContent = "Select Your Play of Game";
     playChoices[0].textContent = "Human";
     playChoices[1].textContent = "CPU";
-    playChoices[2].textContent = "";
-    playChoices[2].hidden = true;
+    playChoices[2].textContent = "Invite a Friend";
+    playChoices[2].hidden = false;
+    playChoices[2].dataset.mode = "invite";
     delete playChoices[0].dataset.language;
     delete playChoices[1].dataset.language;
     delete playChoices[2].dataset.language;
@@ -155,6 +162,23 @@ playChoices.forEach((choice) => {
             return;
         }
 
+        if (choice.dataset.mode === "invite") {
+            event.preventDefault();
+            if (!WordleApi.isAuthenticated()) {
+                closeSelector();
+                openLogin();
+                document.getElementById("warning").textContent = "Log in to create or join an invitation.";
+                return;
+            }
+            popupTitle.textContent = "Invite a Friend";
+            popupDescription.textContent = "Online games use your Team A account's language.";
+            playChoices.forEach(item => { item.hidden = true; });
+            inviteId.value = WordleApi.getSavedGameId() || "";
+            inviteStatus.textContent = "Create an invitation or paste a friend's game ID.";
+            inviteControls.hidden = false;
+            return;
+        }
+
         if (selectedLanguage && choice.dataset.mode) {
             rememberChoice("shared-wordle-language", selectedLanguage);
             rememberChoice("shared-wordle-mode", choice.dataset.mode);
@@ -173,6 +197,42 @@ playChoices.forEach((choice) => {
     });
 });
 
+
+// Use Team A's existing invite endpoints; keep local gameplay separate.
+inviteControls.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-invite]");
+    if (!button || inviteControls.disabled) return;
+    if (!WordleApi.isAuthenticated()) {
+        inviteStatus.textContent = "Please log in again.";
+        return;
+    }
+    const action = button.dataset.invite;
+    const id = inviteId.value.trim();
+    if (action !== "create" && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+        inviteStatus.textContent = "Enter a valid invitation ID.";
+        return;
+    }
+    inviteControls.disabled = true;
+    inviteStatus.textContent = "Contacting Team A…";
+    try {
+        if (action === "cancel") {
+            await WordleApi.cancelGame(id);
+            inviteId.value = "";
+            inviteStatus.textContent = "Invitation cancelled.";
+        } else {
+            const game = await (action === "create" ? WordleApi.createGame() :
+                action === "join" ? WordleApi.joinGame(id) : WordleApi.getGame(id));
+            inviteId.value = game.gameId;
+            inviteStatus.textContent = game.status === "waiting" ? "Waiting for a friend. Share the invitation ID." :
+                game.status === "started" ? "Both players joined. Online guessing is not available yet." :
+                "Game status: " + game.status;
+        }
+    } catch (error) {
+        inviteStatus.textContent = error.message || "Unable to contact Team A.";
+    } finally {
+        inviteControls.disabled = false;
+    }
+});
 
 //Create variables to display date
 const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];

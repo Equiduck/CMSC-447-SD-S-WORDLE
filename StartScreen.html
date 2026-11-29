@@ -59,6 +59,17 @@
             <a href="#" class="averageButton choiceButton" data-language="en">English</a>
             <a href="#" class="averageButton choiceButton" data-language="es">Spanish</a>
             <a href="#" class="averageButton choiceButton" id="third-play-choice" hidden></a>
+            <fieldset id="invite-controls" hidden>
+                <label for="invite-id">Invitation ID</label>
+                <input id="invite-id" type="text" autocomplete="off" spellcheck="false">
+                <div>
+                    <button type="button" class="averageButton" data-invite="create">Create Invite</button>
+                    <button type="button" class="averageButton" data-invite="join">Join Invite</button>
+                    <button type="button" class="averageButton" data-invite="refresh">Check Status</button>
+                    <button type="button" class="averageButton" data-invite="cancel">Cancel Invite</button>
+                </div>
+                <p id="invite-status" role="status" aria-live="polite"></p>
+            </fieldset>
         </div>
 
         <div class = "loginPopup" id="loginPopup">
