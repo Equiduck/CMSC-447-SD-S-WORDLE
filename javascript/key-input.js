@@ -2,6 +2,25 @@
 (function () {
   "use strict";
 
+  //check if spanish was selected
+  var check = new URLSearchParams(window.location.search);
+  var selectedLanguage = check.get("lang") || localStorage.getItem("shared-wordle-language") || "en";
+  var spanish = selectedLanguage === "es";
+
+  //display spanish keybaord instructions
+  var spanishKeyboardTip = document.getElementById("spanish-keyboard-tip")
+  if(spanishKeyboardTip){
+    spanishKeyboardTip.hidden = !spanish;
+  }
+
+  //close instructions
+  var closeKeyboardTip = document.getElementById("close-keyboard-tip");
+  if(closeKeyboardTip && spanishKeyboardTip){
+    closeKeyboardTip.addEventListener("click", function(){
+      spanishKeyboardTip.hidden = true;
+    })
+  }
+
   var COLUMNS = 5;
   var ORDINALS = ["th", "st", "nd", "rd"];
   var letters = [];
@@ -25,6 +44,8 @@
     var suffix = ORDINALS[(remainder - 20) % 10] || ORDINALS[remainder] || ORDINALS[0];
     return value + suffix;
   }
+
+  resetAccentHold();
 
   function selectRow(index) {
     rowIndex = Math.min(index, boardRows.length - 1);
@@ -101,7 +122,7 @@
     for (var i = 0; i < keys.length; i += 1) {
       var letter = keys[i].textContent.trim().toUpperCase();
       var state = keys[i].getAttribute("data-state");
-      if (!/^[A-Z]$/.test(letter) || !state) continue;
+      if (!/^[A-ZÑÁÉÍÓÚÜ]$/i.test(letter) || !state) continue;
 
       var clue = document.createElement("span");
       clue.className = "mobile-letter-clues__letter";
@@ -183,6 +204,81 @@
     render();
   }
 
+  //letters that have accents in spanish
+  var accentLetters = { a: ["a", "á"], e:["e", 'é'], i:["i", "í"], o:["o","ó"], u:["u","ú","ü"], n:["n","ñ"]};
+
+  //variables for when a key is held
+  var holdTimer = null;
+  var heldLetter = null;
+  var popupOpened = false;
+  var heldLetterIndex = -1;
+
+  function resetAccentHold(){
+    clearTimeout(holdTimer);
+    heldLetter = null;
+    heldLetterIndex = -1;
+    popupOpened = false;
+  }
+
+
+  //find the accent popup elements in HTML
+  var accentPopup = document.getElementById("accent-popup");
+  var accentOptions = document.getElementById("accent-options");
+  var closeAccentButton = document.getElementById("close-accent-popup");
+  var accentOverlay = document.getElementById("accent-overlay");
+
+  //closing the popup for accent keys
+  function closeAccentPopup(){
+    accentPopup.hidden = true;
+    accentOverlay.hidden = true;
+    accentOptions.innerHTML = "";
+  }
+
+  //open the accent popup for the selected letter but only if spanish is the language
+  function openAccentPopup(letter, replaceIndex){
+    if(!spanish || locked || waiting) return;
+    if(!accentPopup || !accentOptions) return;
+
+    var options = accentLetters[letter];
+
+    if(!options) return;
+
+    popupOpened = true;
+    accentOptions.innerHTML = "";
+
+    options.forEach(function(option){
+      var button = document.createElement("button");
+      button.type = "button";
+      button.textContent = option.toUpperCase();
+
+      //Add selected letter to the wordle board
+      button.addEventListener("click", function(){
+        if(!locked && !waiting){
+          if(typeof replaceIndex === "number"){
+            if(letters[replaceIndex] === letter){
+              letters[replaceIndex] = option;
+              render();
+            }
+          }
+          else{
+            add(option);
+          }
+        }
+        closeAccentPopup();
+      });
+
+      accentOptions.appendChild(button);
+    });
+
+    accentOverlay.hidden = false;
+    accentPopup.hidden = false;
+    closeAccentButton.focus();
+  }
+
+  if(closeAccentButton){
+    closeAccentButton.addEventListener("click", closeAccentPopup);
+  }
+
   //Function for submitting the current five-letter guess
   function submitGuess(){
     if (locked || waiting) return;
@@ -253,6 +349,10 @@
 
   document.addEventListener("wordle:cpuplayed", function (event) {
     waiting = false;
+
+    //reset spanish keyboard hold detection
+    resetAccentHold();
+
     if (event.detail && typeof event.detail.nextRow === "number") {
       selectRow(event.detail.nextRow);
       focusNativeKeyboard();
@@ -295,7 +395,7 @@
         return;
       }
 
-      var value = nativeInput.value.toLowerCase().replace(/[^a-z]/g, "").slice(0, COLUMNS);
+      var value = nativeInput.value.toLowerCase().replace(/[^a-zñáéíóúü]/gi, "").slice(0, COLUMNS);
       if (value.length === letters.length && value !== letters.join("")) {
         while (letters.length > 0) remove();
       }
@@ -341,6 +441,11 @@
       return;
     }
 
+    if(!accentPopup.hidden){
+      event.preventDefault();
+      return;
+    }
+
     //Check if keyboard has been disabled
     var checkbox = document.getElementById("keyboardElement");
 
@@ -357,7 +462,41 @@
       else if(event.key == "Enter"){
         submitGuess();
       }
-      else if (/^[a-z]$/i.test(event.key)) add(event.key.toLowerCase());
+
+      else if(/^[a-zñáéíóúü]$/i.test(event.key)){
+        var letter = event.key.toLowerCase();
+
+        if(!spanish){
+          if (/^[a-z]$/.test(letter)) add(letter);
+        }
+        else{
+          //Spanish mode that checks if the ketter is held
+          if(locked || waiting || !accentPopup.hidden) return;
+
+          //cancel previous accent hold detection
+          clearTimeout(holdTimer);
+          heldLetter = null;
+          heldLetterIndex = -1;
+          popupOpened = false;
+
+          if(letters.length >= COLUMNS) return;
+
+          //adding the letter immediately
+          add(letter);
+
+          //only detect holding for letters with accent to try and prevent typing lag
+          if(accentLetters[letter]){
+            heldLetter = letter;
+            heldLetterIndex = letters.length - 1;
+
+            var replaceIndex = heldLetterIndex;
+            holdTimer = setTimeout(function(){
+              openAccentPopup(letter, heldLetterIndex);
+            }, 500);
+          }
+
+        }
+      }
 
     }
     
@@ -365,10 +504,69 @@
 
   document.addEventListener("wordle:keystates", renderLetterClues);
 
+  document.addEventListener("keyup", function(event){
+    if(!spanish) return;
+
+    var letter = event.key.toLowerCase();
+
+    if(letter !== heldLetter) return;
+
+    clearTimeout(holdTimer);
+    heldLetter = null;
+    heldLetterIndex = -1;
+  });
+
+  //Adding a new on screen hold detection for the spanish accents
+  var screenHoldTimer = null;
+  var screenHeldButton = null;
+  var ignoreNextClick = false;
+
+  document.addEventListener("pointerdown", function(event){
+    var button = event.target.closest(".keyboard-Container button");
+
+    if(!button || !spanish || !accentPopup.hidden) return;
+
+    var letter = button.textContent.trim().toLowerCase();
+
+    if(!accentLetters[letter]) return;
+
+    screenHeldButton = button;
+
+    screenHoldTimer = setTimeout(function(){
+      ignoreNextClick = true;
+      openAccentPopup(letter);
+    }, 500);
+  });
+
+  //stop timer when the key is released
+  document.addEventListener("pointerup", function(){
+    clearTimeout(screenHoldTimer);
+    screenHeldButton = null;
+  });
+
+  //cancel interrupted press
+  document.addEventListener("pointercancel", function(){
+    clearTimeout(screenHoldTimer);
+    screenHeldButton = null;
+  });
+
+  //cancel press if pointer leaves key
+  document.addEventListener("pointerout", function(event){
+    if(event.target === screenHeldButton){
+      clearTimeout(screenHoldTimer);
+      screenHeldButton = null;
+    }
+  });
   
   document.addEventListener("click", function (event) {
     var button = event.target.closest(".keyboard-Container button");
     if (!button) return;
+    if(!accentPopup.hidden) return;
+
+    if(ignoreNextClick){
+      ignoreNextClick = false;
+      return;
+    }
     var label = button.textContent.trim().toLowerCase();
     if (label === "delete") remove();
 
@@ -377,7 +575,11 @@
       submitGuess();
     }
     
-    else if (/^[a-z]$/.test(label)) add(label);
+    else if (/^[a-z]$/.test(label)){
+      if(spanish || /^[a-z]$/.test(label)){
+        add(label);
+      }
+    }
   });
 
   window.WordleInput = {
