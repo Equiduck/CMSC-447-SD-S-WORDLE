@@ -50,6 +50,7 @@ let queueTimer = null;
 let queueGeneration = 0;
 let inviteTimer = null;
 let inviteGeneration = 0;
+let panelGeneration = 0;
 
 function clearSavedGame() {
     try {
@@ -151,11 +152,13 @@ const toggle = () => {
 };
 
 function openSelector() {
+    panelGeneration += 1;
     resetToLanguageStep();
     if (!container.classList.contains("active")) toggle();
 }
 
 function openLogin() {
+    panelGeneration += 1;
     if (!container.classList.contains("active")){
         container.classList.toggle('active');
         loginPopup.classList.toggle('active');
@@ -163,6 +166,7 @@ function openLogin() {
 }
 
 function openSignup() {
+    panelGeneration += 1;
     if (!container.classList.contains("active")){
         container.classList.toggle('active');
         signupPopup.classList.toggle('active');
@@ -170,6 +174,7 @@ function openSignup() {
 }
 
 function closeLogin() {
+    panelGeneration += 1;
     if (container.classList.contains("active")){
         container.classList.toggle('active');
         loginPopup.classList.toggle('active');
@@ -177,6 +182,7 @@ function closeLogin() {
 }
 
 function closeSignup() {
+    panelGeneration += 1;
     if (container.classList.contains("active")){
         container.classList.toggle('active');
         signupPopup.classList.toggle('active');
@@ -184,12 +190,14 @@ function closeSignup() {
 }
 
 function closeSelector() {
+    panelGeneration += 1;
     stopQueuePolling();
     stopInvitePolling();
     if (container.classList.contains("active")) toggle();
 }
 
 function openServerSettings() {
+    panelGeneration += 1;
     stopQueuePolling();
     stopInvitePolling();
     apiBaseUrl.value = WordleApi.getBaseUrl();
@@ -201,6 +209,7 @@ function openServerSettings() {
 }
 
 function closeServerSettings() {
+    panelGeneration += 1;
     serverPopup.classList.remove("active");
     if (!popup.classList.contains("active") &&
         !loginPopup.classList.contains("active") &&
@@ -214,7 +223,7 @@ function showPlayTypeStep(language) {
     selectedMode = null;
     popupTitle.textContent = "Type of Play";
     popupDescription.textContent = "Select Your Play of Game";
-    playChoices[0].textContent = "Human (Online)";
+    playChoices[0].textContent = "Human";
     playChoices[1].textContent = "CPU";
     playChoices[2].textContent = "Invite a Friend";
     playChoices[2].hidden = false;
@@ -467,16 +476,19 @@ inviteControls.addEventListener("click", async (event) => {
         return;
     }
     inviteControls.disabled = true;
+    const requestGeneration = panelGeneration;
     inviteStatus.textContent = "Contacting Team A...";
     try {
         if (action === "cancel") {
             await WordleApi.cancelGame(id);
+            if (requestGeneration !== panelGeneration) return;
             stopInvitePolling();
             inviteId.value = "";
             inviteStatus.textContent = "Invitation cancelled.";
         } else {
             const game = await (action === "create" ? WordleApi.createGame() :
                 action === "join" ? WordleApi.joinGame(id) : WordleApi.getGame(id));
+            if (requestGeneration !== panelGeneration) return;
             handleInviteGame(game);
         }
     } catch (error) {
@@ -490,11 +502,13 @@ onlineControls.addEventListener("click", async (event) => {
     const button = event.target.closest("[data-online]");
     if (!button || button.disabled || !WordleApi.isAuthenticated()) return;
     button.disabled = true;
+    const requestGeneration = panelGeneration;
+    const matchGeneration = button.dataset.online === "match" ? ++queueGeneration : null;
     onlineStatus.textContent = "Contacting Team A...";
     try {
         if (button.dataset.online === "match") {
-            const generation = ++queueGeneration;
             const result = await WordleApi.joinMatchmaking();
+            if (requestGeneration !== panelGeneration || matchGeneration !== queueGeneration) return;
             if (result && result.game_id) {
                 showQueueState(false);
                 stopQueuePolling();
@@ -502,12 +516,13 @@ onlineControls.addEventListener("click", async (event) => {
             } else if (result && result.queued) {
                 showQueueState(true);
                 onlineStatus.textContent = "Waiting for an opponent...";
-                scheduleQueuePoll(generation);
+                scheduleQueuePoll(matchGeneration);
             } else {
                 onlineStatus.textContent = "Team A returned an unexpected matchmaking response.";
             }
         } else if (button.dataset.online === "resume") {
             const game = await WordleApi.resumeGame();
+            if (requestGeneration !== panelGeneration) return;
             if (game && (game.status === "waiting" || game.status === "started")) {
                 goToOnlineGame(game.gameId);
             } else {
@@ -566,6 +581,7 @@ async function login(event) {
 
         if (finalLogin.disabled) return;
         finalLogin.disabled = true;
+        const requestGeneration = panelGeneration;
         try {
             await WordleApi.login({ username: username.value.trim(), password: password.value });
         } catch (error) {
@@ -581,6 +597,7 @@ async function login(event) {
 
         localStorage.setItem('triggered', 'true');
         updateAccountStatus();
+        if (requestGeneration !== panelGeneration) return;
 
         loginPopup.classList.remove('active');
         container.classList.remove('active');
@@ -665,6 +682,7 @@ serverForm.addEventListener("submit", function (event) {
     }
 });
 signOutStart.addEventListener("click", function () {
+    panelGeneration += 1;
     stopQueuePolling();
     stopInvitePolling();
     if (queueActive) WordleApi.leaveMatchmaking().catch(function () {});

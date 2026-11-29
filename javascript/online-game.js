@@ -11,20 +11,10 @@
   var message = document.getElementById("online-game-message");
   var identifier = document.getElementById("online-game-id");
   var refreshButton = document.getElementById("online-refresh-button");
-  var turnIndicator = document.getElementById("turn-indicator");
-  var playerNames = [
-    document.getElementById("player1-name"),
-    document.getElementById("player2-name"),
-  ];
-  var playerStatuses = [
-    document.getElementById("player1-status"),
-    document.getElementById("player2-status"),
-  ];
   var boardRows = document.querySelectorAll(".board .row");
   var keyboard = document.querySelector(".keyboard-Container");
   var gameId = params.get("game") || (api && api.getSavedGameId());
   var gameIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  var rank = { absent: 1, present: 2, correct: 3 };
   var timer = null;
   var inFlight = false;
   var disposed = false;
@@ -44,84 +34,15 @@
     }
   }
 
-  function stateForLetter(mark) {
-    var value = String(mark || "").toLowerCase();
-    if (value === "g" || value === "green" || value === "correct") return "correct";
-    if (value === "y" || value === "yellow" || value === "present") return "present";
-    if (value === "b" || value === "black" || value === "gray" || value === "grey" ||
-      value === "absent") {
-      return "absent";
-    }
-    return "tbd";
-  }
-
-  function parseFeedback(raw) {
-    if (typeof raw === "string") {
-      var value = raw.trim();
-      if (/^[byg]{5}$/i.test(value)) return value.toLowerCase().split("").map(stateForLetter);
-      try {
-        return parseFeedback(JSON.parse(value));
-      } catch (error) {
-        return [];
-      }
-    }
-    if (Array.isArray(raw)) return raw.map(stateForLetter);
-    if (raw && typeof raw === "object" && raw.feedback) return parseFeedback(raw.feedback);
-    return [];
-  }
-
-  function clearBoard() {
-    boardRows.forEach(function (row) {
-      row.querySelectorAll('[data-testid="tile"]').forEach(function (tile) {
-        tile.textContent = "";
-        tile.setAttribute("data-state", "empty");
-        tile.setAttribute("data-animation", "idle");
-        tile.setAttribute("aria-label", "Empty letter");
-      });
-    });
-  }
-
   function renderBoard(state) {
-    clearBoard();
     var guesses = (state.guesses || []).slice().sort(function (left, right) {
       return Number(left.attemptNumber) - Number(right.attemptNumber);
     });
-    var keyboardStates = {};
-
-    guesses.slice(0, boardRows.length).forEach(function (guess, rowIndex) {
-      var letters = String(guess.word || "").toUpperCase().split("");
-      var feedback = parseFeedback(guess.feedback);
-      var tiles = boardRows[rowIndex].querySelectorAll('[data-testid="tile"]');
-
-      letters.slice(0, tiles.length).forEach(function (letter, column) {
-        var stateName = feedback[column] || "tbd";
-        tiles[column].textContent = letter;
-        tiles[column].setAttribute("data-state", stateName);
-        tiles[column].setAttribute(
-          "aria-label",
-          letter + (stateName === "tbd" ? "" : ", " + stateName),
-        );
-        if (rank[stateName] &&
-          (!keyboardStates[letter] || rank[stateName] > rank[keyboardStates[letter]])) {
-          keyboardStates[letter] = stateName;
-        }
-      });
-    });
-
-    document.querySelectorAll(".keyboard-Container button").forEach(function (button) {
-      var key = button.textContent.trim().toUpperCase();
-      if (keyboardStates[key]) button.setAttribute("data-state", keyboardStates[key]);
-      else button.removeAttribute("data-state");
-    });
-    document.dispatchEvent(new CustomEvent("wordle:keystates"));
-
-    if (window.WordleInput) {
-      window.WordleInput.setRow(Math.min(guesses.length, boardRows.length - 1), [], true);
-    }
+    window.WordleRenderer.renderGuesses(boardRows, guesses, keyboard);
   }
 
   function playerLabel(player, index) {
-    if (!player) return index === 0 ? "Player 1" : "Waiting for player";
+    if (!player) return "Waiting";
     if (player.result === "win") return "Won";
     if (player.result === "loss") return "Lost";
     if (player.result === "draw") return "Draw";
@@ -133,44 +54,42 @@
     var session = api.getSession();
     var myId = session && session.user_id;
     var current = state.currentPlayer;
+    var names = [
+      players[0] ? players[0].username || "Player 1" : "Player 1",
+      players[1] ? players[1].username || "Player 2" : "Waiting for player",
+    ];
+    var statuses = [
+      playerLabel(players[0], 0),
+      playerLabel(players[1], 1),
+    ];
+    var turnText = "Waiting for Player 2";
 
-    playerNames.forEach(function (element, index) {
-      if (element) {
-        element.textContent = players[index]
-          ? players[index].username || "Player " + (index + 1)
-          : index === 0 ? "Player 1" : "Waiting for player";
-      }
-      if (playerStatuses[index]) {
-        playerStatuses[index].textContent = playerLabel(players[index], index);
-      }
-    });
-
-    if (current && playerStatuses[current.turnOrder - 1]) {
-      playerStatuses[current.turnOrder - 1].textContent = "Current turn";
+    if (current && statuses[current.turnOrder - 1] !== undefined) {
+      statuses[current.turnOrder - 1] = "Current turn";
     }
 
     if (state.status === "waiting") {
       heading.textContent = "Waiting for Player 2";
-      turnIndicator.textContent = "Waiting for Player 2";
       setStatus("Share the game ID. This page will update when another player joins.");
     } else if (state.status === "started") {
       heading.textContent = "Online Match";
-      turnIndicator.textContent = current ? current.username + "'s Turn" : "Waiting for next turn";
+      turnText = current ? current.username + "'s Turn" : "Waiting for next turn";
       setStatus(current && current.playerId === myId
         ? "It is your turn. Online guess submission will become available when Team A adds its guess endpoint."
         : "Waiting for " + (current ? current.username : "the other player") + ".");
     } else if (state.status === "finished") {
       heading.textContent = "Game Complete";
-      turnIndicator.textContent = "Game Complete";
+      turnText = "Game Complete";
       setStatus(state.answer
         ? "The answer was " + String(state.answer).toUpperCase() + "."
         : "This game has ended.");
     } else {
       heading.textContent = "Game " + (state.status || "Status");
-      turnIndicator.textContent = "Game " + (state.status || "ended");
+      turnText = "Game " + (state.status || "ended");
       setStatus("This game is not currently active.");
     }
 
+    window.WordlePlayerView.render(names, statuses, turnText);
     if (identifier) identifier.textContent = state.gameId || gameId || "No game selected";
     renderBoard(state);
     return state.status === "waiting" || state.status === "started";
