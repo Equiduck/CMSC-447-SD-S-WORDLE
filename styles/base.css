@@ -114,14 +114,13 @@ h1 {
     pointer-events: none;
 }
 
-.optionsPopup.active {
+.optionsPopup.active, .infoPopup.active {
     top: 50%;
     visibility: visible;
     opacity: 1;
     transition: 0.5s;
     box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.25);
 }
-
 
 .optionsPopup {
     opacity: 0;
@@ -141,11 +140,34 @@ h1 {
     margin: 0;
 }
 
+.infoPopup{
+  opacity: 0;
+  transition: 0.5s;
+  position: fixed;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(550px, calc(100vw - 24px));
+  height: auto;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  box-shadow: 0 5px 30px rgba(0, 0, 0, 0.25);
+  border-radius: 6px;
+  background-color: white;
+  visibility: hidden;
+  text-align: center;
+  justify-content: center;
+  margin: 0; 
+  padding-left: 20px;
+  padding-right: 20px;
+  padding-top: 5px;
+}
+
 .container {
   transition: 0.5s;
 }
 
-.optionsExitButton {
+.optionsExitButton, .infoExit {
     background-color: white;
     border-radius: 0px;
     border: 0;
@@ -257,7 +279,6 @@ input:checked + .slider:before {
   padding-right: 30px;
   margin: 0px;
   padding-top: 10px;
-
 }
 
 .dark-mode {
@@ -278,34 +299,27 @@ input:checked + .slider:before {
   color: white;
 }
 
-.dark-mode .optionsPopup{
+.dark-mode .optionsPopup, .dark-mode .infoPopup{
   background-color: black;
 }
 
-.dark-mode .optionsPopup.active {
-
+.dark-mode .optionsPopup.active, .dark-mode .infoPopup.active{
   box-shadow: 0px 0px 10px rgba(255, 255, 255, 0.75);
-
 }
-
 
 .high-contrast-mode input:checked + .slider {
   background-color: #f5793a;
 }
 
 .signout {
-
   text-align: left;
   justify-content: left;
   width: 1000px;
   visibility: hidden;
-
 }
 
 .signout.active {
-
   visibility: visible;
-
 }
 
 @media (max-width: 600px) {
