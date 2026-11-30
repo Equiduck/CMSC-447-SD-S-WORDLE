@@ -10,10 +10,23 @@ if(languageDisplay){
   languageDisplay.textContent = gameLanguage === "es" ? "Language: Spanish" : "Language: English"
 }
 
-//Sprint one tracking player turn and status 
+// Player turn and status tracking
 let typingTimer;
+const isOnlineMode = new URLSearchParams(window.location.search).get("mode") === "human";
 //Updates banner for players turn. As of right now it updates when you hit the enter key
 //Later when we start working on gameplay it will be updated to end when the players turn is properly over
+
+function renderPlayerView(names, statuses, turnText) {
+  document.getElementById("player1-name").textContent = names[0];
+  document.getElementById("player2-name").textContent = names[1];
+  if (statuses) {
+    document.getElementById("player1-status").textContent = statuses[0];
+    document.getElementById("player2-status").textContent = statuses[1];
+  }
+  document.getElementById("turn-indicator").textContent = turnText;
+}
+
+window.WordlePlayerView = { render: renderPlayerView };
 
 //updates player names using their information or keeps basic names if they are a guest
 function updatePlayerNames(game){
@@ -21,11 +34,12 @@ function updatePlayerNames(game){
   const player1Name = game.player1?.trim() || "Player 1";
   const player2Name = game.player2?.trim() || "Player 2";
 
-  document.getElementById("player1-name").textContent = player1Name;
-  document.getElementById("player2-name").textContent = player2Name;
-
-  //set initial turn banner to Players name 
-  document.getElementById("turn-indicator").textContent = player1Name + "'s Turn";
+  //set initial turn banner to Players name
+  renderPlayerView(
+    [player1Name, player2Name],
+    null,
+    player1Name + "'s Turn",
+  );
 
 }
 
@@ -33,30 +47,35 @@ function updatePlayerNames(game){
 const testGame = {
   player1: "Alice",
 };
-updatePlayerNames(testGame);
+if (!isOnlineMode) updatePlayerNames(testGame);
 
 //Player 1 starts for temporary testing 
 let currentPlayer = 1;
 
 function updateTurnDisplay(){
 
-	const currentName = currentPlayer === 1
-		? document.getElementById("player1-name").textContent
-		: document.getElementById("player2-name").textContent;
-
-	document.getElementById("turn-indicator").textContent = currentName + "'s Turn";
+	const player1Name = document.getElementById("player1-name").textContent;
+	const player2Name = document.getElementById("player2-name").textContent;
+	const currentName = currentPlayer === 1 ? player1Name : player2Name;
+	let player1Status;
+	let player2Status;
 
 	//Change player status based on whose turn it is 
 	//The active player always starts as Thinking....
 	if(currentPlayer == 1){
 
-		document.getElementById("player1-status").textContent = "Thinking...";
-		document.getElementById("player2-status").textContent = "Waiting...";
+		player1Status = "Thinking...";
+		player2Status = "Waiting...";
 	}
 	else{
-		document.getElementById("player2-status").textContent = "Thinking...";
-		document.getElementById("player1-status").textContent = "Waiting...";
+		player2Status = "Thinking...";
+		player1Status = "Waiting...";
 	}
+	renderPlayerView(
+		[player1Name, player2Name],
+		[player1Status, player2Status],
+		currentName + "'s Turn",
+	);
 
 	//stop old timer when turn changes 
 	clearTimeout(typingTimer);
@@ -64,11 +83,13 @@ function updateTurnDisplay(){
 
 //Called only after an accepted guess 
 function advanceTurn(){
+	if (isOnlineMode) return;
 	currentPlayer = currentPlayer === 1 ? 2 : 1;
 	updateTurnDisplay();
 }
 
 document.addEventListener("keydown", function(event){
+		if (isOnlineMode) return;
 
 		//Anyother key besides enter being pressed means they are typing 
 
@@ -101,10 +122,10 @@ document.addEventListener("keydown", function(event){
 		}, 3000);
 	});
 
-updateTurnDisplay();
+if (!isOnlineMode) updateTurnDisplay();
 
 /**
- * Sprint 1: build the empty 6x5 grid.
+ * Build the empty 6x5 grid.
  */
 (function () {
   "use strict";
@@ -170,6 +191,7 @@ if (localStorage.getItem("triggered") == "true") {
 }
 
 function signoutFunction(event) {
+  WordleApi.clearSession();
 
   signoutButton.classList.remove('active');
 
