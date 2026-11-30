@@ -8,11 +8,13 @@
       name="description"
       content="History page for the Shared-State Wordle game"
     />
+    
     <style>
       html { background-color: #fff; }
       html[data-theme="dark"],
       html[data-theme="dark"] body { background-color: #000; }
     </style>
+    
     <script>
       (function () {
         var dark = false;
@@ -24,6 +26,7 @@
         document.documentElement.style.colorScheme = dark ? "dark" : "light";
       })();
     </script>
+    
     <title>Shared-State Wordle - Sprint 1 skeleton</title>
     <!-- No build step: open this file directly, or serve the folder. -->
     <link rel="stylesheet" href="./styles/History.css" />
@@ -48,7 +51,6 @@
         <div class = "container">  
 
             <h1>History</h1>
-
             <h2> Please Select a Date to View Games Played on that Day </h2>
 
             <div class = "calendar" id = "calendar">
@@ -56,15 +58,12 @@
                 <div class = "calendar-header">
 
                     <button id = "prev-month"> &lt; </button>
-
                     <div class = "month-year" id = "month-year"> </div>
-
                     <button id = "next-month"> &gt; </button>
 
                 </div>
 
                 <div class = "calendar-days">
-
                     <div class = "day-name"> Mon </div>
                     <div class = "day-name"> Tue </div>
                     <div class = "day-name"> Wed </div>
@@ -72,7 +71,6 @@
                     <div class = "day-name"> Fri </div>
                     <div class = "day-name"> Sat </div>
                     <div class = "day-name"> Sun </div>
-
                 </div>
 
                 <div class = "calendar-dates" id = "calendar-dates"> </div>
@@ -80,7 +78,6 @@
         </div>
 
         <div class = "optionsPopup" id = "optionsPopup">
-
             <div class = "top">
                 <a href = "#" class = "optionsExitButton" id = "optionsExitButton"> &times</a>
             </div>
@@ -88,7 +85,6 @@
             <h1> Options</h1>
 
             <div class = "option">
-
                 <h2> Dark Theme</h2>
         
                 <div class = "optionsLayout">
@@ -99,13 +95,11 @@
 
                     </label>
                 </div>
-
             </div>
 
             <hr>
 
             <div class = "option">
-
                 <h2> High Contrast Mode</h2>
                 <div class = "optionsLayout">
                     <label class="switch">
@@ -115,7 +109,6 @@
 
                     </label>
                 </div>
-
             </div>
 
             <p> Contrast and colorblindness improvements</p>
@@ -125,9 +118,7 @@
         </div>
 
         <div class = "gameHistoryPopup" id = "gameHistoryPopup">
-
             <button class = "calendarReturn" id = "calendarReturn"> Return to Calendar </button>
-
             <p> Fake Data </p>
         </div>
 
@@ -137,14 +128,15 @@
           </div>
 
           <h2>How Wordle History Works</h2>
-          <p>If you have an account, you are able to see your past games.<br>You can see how many times you played and spefically if you<br> won or lost for that game.<br></p>
+          <p>If you have an account, you are able to see your past games.<br>You can see how many times you played and specifically if you<br> won or lost for that game.<br></p>
 
           <br>
           <hr>
           <br>
 
           <h2>Cómo funciona la historia de Wordle</h2>
-          <p>Si tienes una cuenta, entonces pudes ver tus partidas anteriores.<br>Puedes ver cuántas veces jugaste y específicamente si<br>ganaste o perdiste en ese juego.</p>
+          <p>Si tienes una cuenta, entonces puedes ver tus partidas anteriores.<br>Puedes ver cuántas veces jugaste y específicamente si<br>ganaste o perdiste en ese juego.</p>
+          <br>
         </div>
 
         <script src = "./javascript/History.js"></script>
