@@ -395,8 +395,7 @@
         return;
       }
 
-      var allowedLetters = spanish ? /[^a-zñáéíóúü]/gi : /[^a-z]/gi;
-      var value = nativeInput.value.toLowerCase().replace(allowedLetters, "").slice(0, COLUMNS);
+      var value = nativeInput.value.toLowerCase().replace(spanish ? /[^a-zñáéíóúü]/gi : /[^a-z]/gi, "").slice(0, COLUMNS);
       if (value.length === letters.length && value !== letters.join("")) {
         while (letters.length > 0) remove();
       }

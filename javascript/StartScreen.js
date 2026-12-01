@@ -694,9 +694,9 @@ signOutStart.addEventListener("click", function () {
 });
 
 //Add a function call for when the login button is pressed
-finalLogin.closest('form').addEventListener('submit', login);
+finalLogin.addEventListener('click', login);
 
 //Add a function call for when the login button is pressed
-finalSignup.closest('form').addEventListener('submit', signup);
+finalSignup.addEventListener('click', signup);
 
 updateAccountStatus();

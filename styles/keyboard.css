@@ -118,11 +118,6 @@
   display: none;
 }
 
-.keyboard-area {
-  position: relative;
-  display: flow-root;
-}
-
 .spanish-keyboard-tip{
   position: absolute;
   left: calc(50% + 330px);
@@ -142,29 +137,8 @@
   margin: 8px 0;
 }
 
-.spanish-keyboard-tip[hidden],
-body.online-game-mode .spanish-keyboard-tip {
+.spanish-keyboard-tip[hidden]{
   display: none;
-}
-
-@media (max-width: 1050px) {
-  .spanish-keyboard-tip {
-    position: relative;
-    left: auto;
-    top: auto;
-    box-sizing: border-box;
-    width: min(390px, calc(100% - 24px));
-    margin: 8px auto;
-  }
-}
-
-body.native-keyboard-mode .spanish-keyboard-tip {
-  position: relative;
-  left: auto;
-  top: auto;
-  box-sizing: border-box;
-  width: min(390px, calc(100% - 24px));
-  margin: 8px auto;
 }
 
 #close-keyboard-tip{
@@ -241,8 +215,16 @@ html[data-theme="dark"] .mobile-letter-clues__toggle {
   color: #fff;
 }
 
-body.native-keyboard-mode:not(.onscreen-keyboard-only):not(.mobile-keyboard-expanded) .keyboard-Container {
+body.native-keyboard-mode:not(.onscreen-keyboard-only):not(.mobile-keyboard-expanded) .keyboard-Container > :not(.spanish-keyboard-tip) {
   display: none;
+}
+
+body.native-keyboard-mode .spanish-keyboard-tip {
+  position: relative;
+  inset: auto;
+  box-sizing: border-box;
+  width: min(390px, calc(100% - 24px));
+  margin: 8px auto;
 }
 
 body.native-keyboard-mode:not(.onscreen-keyboard-only) .mobile-letter-clues {

@@ -6,17 +6,9 @@ const gameLanguage = language.get("lang");
 const languageDisplay = document.getElementById("game-language");
 
 //display correct language
-function renderGameLanguage(value) {
-  const selected = String(value || "").toLowerCase();
-  if(languageDisplay){
-    languageDisplay.textContent = selected === "es" || selected === "spanish"
-      ? "Language: Spanish"
-      : selected === "en" || selected === "english" ? "Language: English" : "Language: —";
-  }
+if(languageDisplay){
+  languageDisplay.textContent = gameLanguage === "es" ? "Language: Spanish" : "Language: English"
 }
-
-renderGameLanguage(language.get("mode") === "human"
-  ? null : gameLanguage || localStorage.getItem("shared-wordle-language") || "en");
 
 // Player turn and status tracking
 let typingTimer;
