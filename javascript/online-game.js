@@ -23,6 +23,7 @@
   document.body.classList.add("online-game-mode");
   document.body.dataset.playMode = "human";
   document.title = "Online Wordle";
+  if (languageDisplay) languageDisplay.textContent = "Language: —";
   if (statusPanel) statusPanel.hidden = false;
   if (keyboard) keyboard.dataset.onlineDisabled = "true";
   if (window.WordleInput) window.WordleInput.setRow(0, [], true);
@@ -50,6 +51,9 @@
   }
 
   function renderGame(state) {
+    var gameLang = String(state.language || "").toLowerCase();
+    if (languageDisplay) languageDisplay.textContent = "Language: " +
+      (/^(es|spanish)$/.test(gameLang) ? "Spanish" : /^(en|english)$/.test(gameLang) ? "English" : "—");
     var players = state.players || [];
     var session = api.getSession();
     var myId = session && session.user_id;

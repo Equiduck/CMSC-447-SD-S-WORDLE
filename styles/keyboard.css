@@ -215,8 +215,16 @@ html[data-theme="dark"] .mobile-letter-clues__toggle {
   color: #fff;
 }
 
-body.native-keyboard-mode:not(.onscreen-keyboard-only):not(.mobile-keyboard-expanded) .keyboard-Container {
+body.native-keyboard-mode:not(.onscreen-keyboard-only):not(.mobile-keyboard-expanded) .keyboard-Container > :not(.spanish-keyboard-tip) {
   display: none;
+}
+
+body.native-keyboard-mode .spanish-keyboard-tip {
+  position: relative;
+  inset: auto;
+  box-sizing: border-box;
+  width: min(390px, calc(100% - 24px));
+  margin: 8px auto;
 }
 
 body.native-keyboard-mode:not(.onscreen-keyboard-only) .mobile-letter-clues {
