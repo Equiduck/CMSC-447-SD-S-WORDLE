@@ -45,7 +45,7 @@ function updatePlayerNames(game){
 
 //Temporary game data for testing until we have actual data from backend. This will not be in the final product 
 const testGame = {
-  player1: "Alice",
+  player1: "Guest",
 };
 if (!isOnlineMode) updatePlayerNames(testGame);
 
