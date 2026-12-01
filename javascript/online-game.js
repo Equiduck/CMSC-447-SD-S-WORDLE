@@ -50,6 +50,7 @@
   }
 
   function renderGame(state) {
+    renderGameLanguage(state.language);
     var players = state.players || [];
     var session = api.getSession();
     var myId = session && session.user_id;
