@@ -1,4 +1,3 @@
-
 //Create variables for popup
 const container = document.querySelector('.container');
 const popup = document.querySelector('.popup');
@@ -6,6 +5,7 @@ const playButton = document.getElementById('playButton');
 const exitButton = document.getElementById('exitButton');
 const popupTitle = document.getElementById("language-popup-title");
 const popupDescription = document.getElementById("language-popup-description");
+
 const playChoices = [...document.querySelectorAll(".choiceButton")];
 const inviteControls = document.getElementById("invite-controls");
 const inviteId = document.getElementById("invite-id");
@@ -13,20 +13,24 @@ const inviteStatus = document.getElementById("invite-status");
 const onlineControls = document.getElementById("online-controls");
 const onlineStatus = document.getElementById("online-status");
 const cancelMatchButton = document.getElementById("cancelMatchButton");
+
 const loginButton = document.getElementById('loginButton');
 const signupButton = document.getElementById('signupButton');
 const loginPopup = document.querySelector('.loginPopup');
 const signupPopup = document.querySelector('.signupPopup');
+
 const serverPopup = document.querySelector('.serverPopup');
 const serverSettingsButton = document.getElementById("serverSettingsButton");
 const serverForm = document.getElementById("serverForm");
 const apiBaseUrl = document.getElementById("apiBaseUrl");
 const serverStatus = document.getElementById("serverStatus");
 const exitServer = document.getElementById("exitServer");
+
 const accountStatus = document.getElementById("accountStatus");
 const signOutStart = document.getElementById("signOutStart");
 const exitLogin = document.getElementById('exitLogin');
 const exitSignup = document.getElementById('exitSignup');
+
 const GAME_KEY = "shared-wordle-active-game";
 const GAME_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const POLL_INTERVAL_MS = 3000;
@@ -38,8 +42,6 @@ const password = document.getElementById('password');
 const finalSignup = document.getElementById('signupSubmit');
 const signupUsername = document.getElementById('signupUsername');
 const signupPassword = document.getElementById('signupPassword');
-
-
 
 let selectedLanguage = null;
 let selectedMode = null;
@@ -460,7 +462,6 @@ playChoices.forEach((choice) => {
     });
 });
 
-
 // Use Team A's existing invite endpoints; keep local gameplay separate.
 inviteControls.addEventListener("click", async (event) => {
     const button = event.target.closest("[data-invite]");
@@ -562,19 +563,13 @@ const day = today.getDate();
 //Convert month number to month title
 let monthName = months[today.getMonth()];
 
-
 //Format entire date
 const formattedDate = monthName + ' ' + day + ', ' + year;
 
-
-
-
 //Add a function that only triggers the login button when both fields are filled
 async function login(event) {
-
     //Prevent the values in the text input to disappear when clicking the button
     event.preventDefault();
-
     document.getElementById("warning").innerHTML = "";
 
     if (username.value.trim() != '' && password.value.trim() != '') {
@@ -614,45 +609,52 @@ async function login(event) {
             if (nextAction === "online") showOnlineStep();
             else if (nextAction === "invite") showInviteStep();
         }
-
     }
     else {
-
         document.getElementById("warning").innerHTML = "Please enter a valid username and password";
         document.getElementById("success").innerHTML = "";
         localStorage.setItem('triggered', WordleApi.isAuthenticated() ? 'true' : 'false');
         return;
-
     }
-
 }
 
 //Add a function that only triggers the login button when both fields are filled
 function signup(event) {
-
     //Prevent the values in the text input to disappear when clicking the button
     event.preventDefault();
-
     document.getElementById("signupWarning").innerHTML = "";
 
     if (signupUsername.value.trim() != '' && signupPassword.value.trim() != '') {
-
         document.getElementById("signupWarning").textContent = "Account creation is not available from Team A yet.";
-
     }
     else {
-
         document.getElementById("signupWarning").innerHTML = "Please enter a valid username/email and password";
         document.getElementById("success").innerHTML = "";
         localStorage.setItem('triggered', WordleApi.isAuthenticated() ? 'true' : 'false');
         return;
-
     }
-
 }
 
 //Bring date to html
 document.getElementById("currentDate").innerHTML = formattedDate;
+//infomation button
+const infoButton = document.getElementById('infoButton');
+const infoExit = document.getElementById('infoExit')
+const infoPopup = document.querySelector('.infoPopup')
+
+function openInfo() {
+    if (!container.classList.contains("active")){
+        container.classList.toggle('active');
+        infoPopup.classList.toggle('active');
+    };
+}
+
+function closeInfo() {
+    if (container.classList.contains("active")){
+        container.classList.toggle('active');
+        infoPopup.classList.toggle('active');
+    };
+}
 
 //Let button presses function
 playButton.addEventListener('click', openSelector);
@@ -663,6 +665,9 @@ exitLogin.addEventListener('click', closeLogin);
 
 signupButton.addEventListener('click', openSignup);
 exitSignup.addEventListener('click', closeSignup);
+
+infoButton.addEventListener('click', openInfo);
+infoExit.addEventListener('click', closeInfo);
 
 serverSettingsButton.addEventListener("click", openServerSettings);
 exitServer.addEventListener("click", function (event) {

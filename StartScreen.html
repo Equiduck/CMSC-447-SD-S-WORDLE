@@ -8,10 +8,13 @@
       name="description"
       content="Shared-State Wordle game"
     />
+    
     <style>
       html { background-color: #e3e3e1; }
     </style>
+    
     <title>Shared-State Wordle</title>
+    
     <script src="./javascript/loading-screen.js"></script>
     <!-- No build step: open this file directly, or serve the folder. -->
     <link rel="stylesheet" href="./styles/tokens.css" />
@@ -27,14 +30,19 @@
     <link href="https://fonts.googleapis.com/css2?family=PT+Serif+Caption:ital@0;1&display=swap" rel="stylesheet">
 
   </head>
-    <body>  
+    <body> 
+      <header>
+        <nav aria-label="Primary">
+          <a href="#" id="infoButton"><i class="fa fa-fw fa-info-circle"></i> </a>
+        </nav>
+      </header>
+
         <div class="container">  
             <div class = "centeredItems">
 
                     <img src = "Project-Photos/Wordle_Logo.svg" alt = "Two-Player Wordle Logo">
                     <h1><b>Two-Player Wordle</b></h1>
                     <h2>Wordle with a little twist...</h2>
-
 
                     <div type = "submit" class="buttons">
                         <a href = "#" class = "playButton" id = "playButton"> Play</a>
@@ -47,7 +55,6 @@
                     <p id = "success"></p>
                     <p id = "accountStatus" class="accountStatus">Not signed in</p>
                     <button type="button" class="averageButton" id="signOutStart" hidden>Sign out</button>
-
             </div> 
         </div>  
 
@@ -121,6 +128,19 @@
                 <button type="submit" id = "signupSubmit" >Sign up</button>
                 <p id = "signupWarning"></p>
             </form>
+        </div>
+
+        <div class = "infoPopup" id = "infoPopup" >
+          <div class = "top">
+            <a href = "#" class = "infoExit" id = "infoExit">&nbsp&nbsp&nbsp&times</a>
+          </div>
+
+            <h2>How To Play</h2>
+            <p>Play against another player or a CPU to guess a 5-letter word. You have 3 guesses each, 6 in total, and take turns guessing the word.</p>             
+            <hr>
+            <h2>Cómo jugar</h2>
+            <p>Juega contra otro jugador o una CPU para adivinar una palabra de 5 letras. Tienes 3 intentos de adivinar cada uno, 6 en total, y te turnas para adivinar la palabra.</p>
+            <br>
         </div>
 
         <div class="serverPopup" id="serverPopup">
