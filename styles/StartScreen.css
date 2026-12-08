@@ -98,6 +98,14 @@
     margin: 0;
 }
 
+.signupPopup {
+    height: auto;
+    min-height: 270px;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    padding-bottom: 16px;
+}
+
 .exitButton {
     background: #e3e3e1;
     border-radius: 0px;
