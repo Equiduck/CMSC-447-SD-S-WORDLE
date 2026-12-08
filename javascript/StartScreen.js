@@ -42,6 +42,7 @@ const password = document.getElementById('password');
 const finalSignup = document.getElementById('signupSubmit');
 const signupUsername = document.getElementById('signupUsername');
 const signupPassword = document.getElementById('signupPassword');
+const signupEmail = document.getElementById('signupEmail');
 
 let selectedLanguage = null;
 let selectedMode = null;
@@ -487,6 +488,10 @@ inviteControls.addEventListener("click", async (event) => {
             inviteId.value = "";
             inviteStatus.textContent = "Invitation cancelled.";
         } else {
+            if (action === "create") {
+                await WordleApi.setLanguage(selectedLanguage || localStorage.getItem("shared-wordle-language") || "en");
+                if (requestGeneration !== panelGeneration) return;
+            }
             const game = await (action === "create" ? WordleApi.createGame() :
                 action === "join" ? WordleApi.joinGame(id) : WordleApi.getGame(id));
             if (requestGeneration !== panelGeneration) return;
@@ -508,6 +513,8 @@ onlineControls.addEventListener("click", async (event) => {
     onlineStatus.textContent = "Contacting Team A...";
     try {
         if (button.dataset.online === "match") {
+            await WordleApi.setLanguage(selectedLanguage || localStorage.getItem("shared-wordle-language") || "en");
+            if (requestGeneration !== panelGeneration || matchGeneration !== queueGeneration) return;
             const result = await WordleApi.joinMatchmaking();
             if (requestGeneration !== panelGeneration || matchGeneration !== queueGeneration) return;
             if (result && result.game_id) {
@@ -619,13 +626,35 @@ async function login(event) {
 }
 
 //Add a function that only triggers the login button when both fields are filled
-function signup(event) {
+async function signup(event) {
     //Prevent the values in the text input to disappear when clicking the button
     event.preventDefault();
     document.getElementById("signupWarning").innerHTML = "";
 
     if (signupUsername.value.trim() != '' && signupPassword.value.trim() != '') {
-        document.getElementById("signupWarning").textContent = "Account creation is not available from Team A yet.";
+        if (!signupEmail.value.trim()) {
+            document.getElementById("signupWarning").textContent = "Please enter your email.";
+            return;
+        }
+        if (finalSignup.disabled) return;
+        finalSignup.disabled = true;
+        const credentials = { username: signupUsername.value.trim(), password: signupPassword.value };
+        const generation = panelGeneration;
+        try {
+            await WordleApi.register({ ...credentials, email: signupEmail.value.trim(),
+                lang_code: WordleApi.isSpanish(localStorage.getItem("shared-wordle-language")) ? "esp" : "eng" });
+            if (generation !== panelGeneration) return;
+            signupUsername.value = signupEmail.value = signupPassword.value = "";
+            closeSignup();
+            openLogin();
+            username.value = credentials.username;
+            password.value = credentials.password;
+            await login(event);
+        } catch (error) {
+            if (generation === panelGeneration) document.getElementById("signupWarning").textContent = error.message;
+        } finally {
+            finalSignup.disabled = false;
+        }
     }
     else {
         document.getElementById("signupWarning").innerHTML = "Please enter a valid username/email and password";
