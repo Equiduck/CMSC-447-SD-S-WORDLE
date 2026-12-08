@@ -32,6 +32,10 @@
       : cpuWon
         ? "The CPU solved it in " + guesses + " guesses."
         : "You're out of guesses.";
+    if (detail.online && !won) {
+      title.textContent = detail.outcome === "draw" ? "Draw!" : "Opponent wins!";
+      message.textContent = detail.outcome === "draw" ? "All six guesses were used." : "Your opponent solved the word.";
+    }
     answer.textContent = detail.answer ? "The word was " + detail.answer.toUpperCase() + "." : "";
     answer.hidden = !detail.answer;
     previousFocus = document.activeElement;
@@ -54,6 +58,10 @@
   closeButton.addEventListener("click", closeResult);
   newGame.addEventListener("click", function () {
     newGame.disabled = true;
+    if (document.body.dataset.playMode === "human") {
+      window.location.assign("StartScreen.html");
+      return;
+    }
     window.WordleGamePersistenceDisabled = true;
     try {
       localStorage.removeItem(GAME_KEY);
