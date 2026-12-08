@@ -26,18 +26,18 @@ function updateCalendar() {
 
   for (let i = firstDayIndex; i > 0; i--) {
     const previousDate = new Date(year, month, 0 - i + 1);
-    datesHTML += `<div class="date inactive">${previousDate.getDate()}</div>`;
+    datesHTML += `<div class="date inactive" data-date="${previousDate.toDateString()}">${previousDate.getDate()}</div>`;
   }
 
   for (let i = 1; i <= totalDays; i++) {
     const date = new Date(year, month, i);
     const activeClass = date.toDateString() === new Date().toDateString() ? 'active' : '';
-    datesHTML += `<div class="date ${activeClass}">${i}</div>`;
+    datesHTML += `<div class="date ${activeClass}" data-date="${date.toDateString()}">${i}</div>`;
   }
 
   for (let i = 1; i <= 7 - lastDayIndex; i++) {
     const nextDate = new Date(year, month + 1, i);
-    datesHTML += `<div class="date inactive">${nextDate.getDate()}</div>`;
+    datesHTML += `<div class="date inactive" data-date="${nextDate.toDateString()}">${nextDate.getDate()}</div>`;
   }
 
   datesElement.innerHTML = datesHTML;
@@ -60,8 +60,38 @@ const calendarToggle = async() => {
     gameHistory.classList.toggle('active');
 }
 
-datesElement.addEventListener('click', calendarToggle);
-calendarReturnButton.addEventListener('click', calendarToggle);
+let historyRequest = 0;
+datesElement.addEventListener('click', async (event) => {
+    const date = event.target.closest("[data-date]");
+    if (!date || !datesElement.contains(date)) return;
+    calendarToggle();
+    const generation = ++historyRequest;
+    const output = gameHistory.querySelector("p");
+    const session = WordleApi.getSession();
+    if (!WordleApi.isAuthenticated()) {
+        output.textContent = "Sign in to see your game history.";
+        return;
+    }
+    output.textContent = "Loading game history...";
+    try {
+        const history = await WordleApi.getHistory();
+        if (generation !== historyRequest || WordleApi.getSession()?.user_id !== session.user_id) return;
+        const games = history.games.filter(game => new Date(game.created_at).toDateString() === date.dataset.date);
+        output.textContent = games.length ? "" : "No games played on this date.";
+        games.forEach(game => {
+            const entry = document.createElement("span");
+            entry.textContent = new Date(game.created_at).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}) +
+                " — " + (game.result || game.status) + " (" + (game.guesses || []).length + " guesses)";
+            output.append(entry, document.createElement("br"));
+        });
+    } catch (error) {
+        if (generation === historyRequest) output.textContent = error.message;
+    }
+});
+calendarReturnButton.addEventListener('click', () => {
+    historyRequest++;
+    calendarToggle();
+});
 
 updateCalendar();
 
