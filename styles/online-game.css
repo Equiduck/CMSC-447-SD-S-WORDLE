@@ -56,16 +56,6 @@
   cursor: wait;
 }
 
-body.online-game-mode .keyboard-Container,
-body.online-game-mode .native-keyboard-input,
-body.online-game-mode .mobile-letter-clues__toggle {
-  display: none !important;
-}
-
-body.online-game-mode .mobile-letter-clues__header {
-  justify-content: flex-start;
-}
-
 .dark-mode .online-game-status,
 html[data-theme="dark"] .online-game-status {
   border-color: #787c7e;
