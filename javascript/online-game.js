@@ -23,6 +23,7 @@
   var pendingPoll = null;
   var latestState = null;
   var renderedGuesses = null;
+  var renderedGuessCount = null;
   var resultShown = false;
 
   document.body.classList.add("online-game-mode");
@@ -54,7 +55,29 @@
     return "Connected";
   }
 
-  function renderGame(state) {
+  async function animateNewGuesses(guesses, previousCount) {
+    window.WordleInput.setWaiting(true);
+    for (var index = previousCount; index < guesses.length; index += 1) {
+      if (disposed) return;
+      var guess = guesses[index];
+      var row = boardRows[index];
+      if (!row) break;
+
+      await window.WordleRenderer.typeRow(row, guess.word, {
+        isCancelled: function () { return disposed; },
+      });
+      await window.WordleRenderer.revealRow(row, guess.word, guess.feedback, {
+        isCancelled: function () { return disposed; },
+      });
+
+      var states = window.WordleRenderer.normalizeFeedback(guess.feedback);
+      if (states.length && states.every(function (state) { return state === "correct"; })) {
+        await window.WordleRenderer.bounceRow(row);
+      }
+    }
+  }
+
+  async function renderGame(state) {
     var gameLang = String(state.language || "").toLowerCase();
     if (languageDisplay) languageDisplay.textContent = "Language: " +
       (api.isSpanish(gameLang) ? "Spanish" : /^(en|eng|english)$/.test(gameLang) ? "English" : "—");
@@ -104,10 +127,19 @@
     var count = state.guesses.length;
     var myTurn = state.status === "started" && current && current.playerId === myId && count < boardRows.length;
     var input = window.WordleInput.getState();
-    var signature = JSON.stringify(state.guesses);
+    var orderedGuesses = state.guesses.slice().sort(function (left, right) {
+      return Number(left.attemptNumber) - Number(right.attemptNumber);
+    });
+    var signature = JSON.stringify(orderedGuesses);
     if (renderedGuesses !== signature) {
-      renderBoard(state);
+      if (renderedGuessCount !== null &&
+          orderedGuesses.length > renderedGuessCount &&
+          orderedGuesses.length <= boardRows.length) {
+        await animateNewGuesses(orderedGuesses, renderedGuessCount);
+      }
+      if (!disposed) renderBoard(state);
       renderedGuesses = signature;
+      renderedGuessCount = orderedGuesses.length;
       if (count < boardRows.length && state.status !== "finished") {
         window.WordleInput.setRow(count, input.rowIndex === count && myTurn ? input.letters : [], !myTurn);
       }
@@ -168,7 +200,7 @@
       pendingPoll = api.getGame(gameId);
       var state = await pendingPoll;
       if (disposed || submitting) return;
-      var shouldPoll = renderGame(state);
+      var shouldPoll = await renderGame(state);
       if (shouldPoll) schedule(document.hidden ? 10000 : 4000);
     } catch (error) {
       if (disposed || submitting) return;
