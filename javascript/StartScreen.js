@@ -698,7 +698,10 @@ exitSignup.addEventListener('click', closeSignup);
 infoButton.addEventListener('click', openInfo);
 infoExit.addEventListener('click', closeInfo);
 
-serverSettingsButton.addEventListener("click", openServerSettings);
+serverSettingsButton.addEventListener("click", function (event) {
+    event.preventDefault();
+    openServerSettings();
+});
 exitServer.addEventListener("click", function (event) {
     event.preventDefault();
     closeServerSettings();
