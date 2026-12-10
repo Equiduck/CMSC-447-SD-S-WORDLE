@@ -138,6 +138,22 @@ test("unauthenticated requests fail before hitting the network", async () => {
   assert.equal(h.calls.length, 0);
 });
 
+test("defaults to the deployed Team A URL when no override is saved", () => {
+  const stored = new Map();
+  const window = {
+    localStorage: {
+      getItem: key => stored.has(key) ? stored.get(key) : null,
+      setItem: (key, value) => stored.set(key, String(value)),
+      removeItem: key => stored.delete(key),
+    },
+    fetch: async () => {
+      throw new Error("No network request expected");
+    },
+  };
+  vm.runInNewContext(source, { window, Date, Promise, Number, String, Boolean, Error, JSON, encodeURIComponent });
+  assert.equal(window.WordleApi.getBaseUrl(), "https://shared-state-wordle.onrender.com");
+});
+
 test("signout invalidates an in-flight login response", async () => {
   const stored = new Map();
   let resolveFetch;

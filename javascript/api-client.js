@@ -5,6 +5,7 @@
   var BASE_URL_KEY = "shared-wordle-api-base-url";
   var SESSION_KEY = "shared-wordle-api-session";
   var GAME_ID_KEY = "shared-wordle-api-game-id";
+  var DEFAULT_BASE_URL = "https://shared-state-wordle.onrender.com";
   var stateRevision = 0;
   var refreshing = null;
 
@@ -42,6 +43,7 @@
 
   function configure(baseUrl) {
     var normalized = String(baseUrl || "").trim().replace(/\/+$/, "");
+    if (!normalized) normalized = DEFAULT_BASE_URL;
     if (normalized && !/^https?:\/\/[^/]+/i.test(normalized)) {
       throw new ApiError("API base URL must use HTTP or HTTPS.", 0, null);
     }
@@ -54,7 +56,7 @@
   }
 
   function getBaseUrl() {
-    return storageGet(BASE_URL_KEY) || "";
+    return storageGet(BASE_URL_KEY) || DEFAULT_BASE_URL;
   }
 
   function getSession() {

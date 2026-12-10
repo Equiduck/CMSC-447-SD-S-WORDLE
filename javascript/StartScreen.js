@@ -19,12 +19,9 @@ const signupButton = document.getElementById('signupButton');
 const loginPopup = document.querySelector('.loginPopup');
 const signupPopup = document.querySelector('.signupPopup');
 
-const serverPopup = document.querySelector('.serverPopup');
-const serverSettingsButton = document.getElementById("serverSettingsButton");
 const serverForm = document.getElementById("serverForm");
 const apiBaseUrl = document.getElementById("apiBaseUrl");
 const serverStatus = document.getElementById("serverStatus");
-const exitServer = document.getElementById("exitServer");
 
 const accountStatus = document.getElementById("accountStatus");
 const signOutStart = document.getElementById("signOutStart");
@@ -197,28 +194,6 @@ function closeSelector() {
     stopQueuePolling();
     stopInvitePolling();
     if (container.classList.contains("active")) toggle();
-}
-
-function openServerSettings() {
-    panelGeneration += 1;
-    stopQueuePolling();
-    stopInvitePolling();
-    apiBaseUrl.value = WordleApi.getBaseUrl();
-    serverStatus.textContent = apiBaseUrl.value
-        ? "Current server: " + apiBaseUrl.value
-        : "No backend URL configured.";
-    container.classList.add("active");
-    serverPopup.classList.add("active");
-}
-
-function closeServerSettings() {
-    panelGeneration += 1;
-    serverPopup.classList.remove("active");
-    if (!popup.classList.contains("active") &&
-        !loginPopup.classList.contains("active") &&
-        !signupPopup.classList.contains("active")) {
-        container.classList.remove("active");
-    }
 }
 
 function showPlayTypeStep(language) {
@@ -677,14 +652,6 @@ exitLogin.addEventListener('click', closeLogin);
 signupButton.addEventListener('click', openSignup);
 exitSignup.addEventListener('click', closeSignup);
 
-serverSettingsButton.addEventListener("click", function (event) {
-    event.preventDefault();
-    openServerSettings();
-});
-exitServer.addEventListener("click", function (event) {
-    event.preventDefault();
-    closeServerSettings();
-});
 serverForm.addEventListener("submit", function (event) {
     event.preventDefault();
     try {
@@ -716,3 +683,7 @@ finalLogin.addEventListener('click', login);
 finalSignup.addEventListener('click', signup);
 
 updateAccountStatus();
+apiBaseUrl.value = WordleApi.getBaseUrl();
+serverStatus.textContent = apiBaseUrl.value
+    ? "Current server: " + apiBaseUrl.value
+    : "No backend URL configured.";

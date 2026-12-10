@@ -77,8 +77,7 @@
     margin: 0;
 }
 
-.signupPopup,
-.serverPopup {
+.signupPopup {
     opacity: 0;
     transition: 0.5s;
     position: fixed;
@@ -196,8 +195,7 @@ h2 {
     transition: 0.5s;
 }
 
-.signupPopup.active,
-.serverPopup.active {
+.signupPopup.active {
     top: 50%;
     visibility: visible;
     opacity: 1;
@@ -237,6 +235,47 @@ h2 {
     font-size: 0.9rem;
 }
 
+body[data-page="start"] .optionsPopup {
+    height: auto;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    padding-bottom: 20px;
+}
+
+.serverSettingsForm {
+    padding: 0 20px;
+    text-align: left;
+}
+
+.serverSettingsForm h2 {
+    margin: 0 0 6px;
+    font-size: 20px;
+    text-align: left;
+}
+
+.serverSettingsForm label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 700;
+}
+
+.serverSettingsForm input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 42px;
+    margin-bottom: 10px;
+    padding: 8px;
+    font-size: 16px;
+}
+
+.serverSettingsForm .averageButton {
+    width: auto;
+}
+
+.serverSettingsForm p {
+    padding-left: 0;
+}
+
 @media (max-width: 600px) {
     .centeredItems {
         min-height: 100dvh;
@@ -261,8 +300,7 @@ h2 {
 
     .popup,
     .loginPopup,
-    .signupPopup,
-    .serverPopup {
+    .signupPopup {
         box-sizing: border-box;
         width: calc(100vw - 24px);
         max-width: 400px;
@@ -273,8 +311,7 @@ h2 {
     }
 
     .loginPopup input,
-    .signupPopup input,
-    .serverPopup input {
+    .signupPopup input {
         box-sizing: border-box;
         width: 100%;
         min-height: 44px;

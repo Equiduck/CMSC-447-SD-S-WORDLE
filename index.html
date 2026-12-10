@@ -52,7 +52,6 @@
                         <a href = "#" class = "playButton" id = "playButton"> Play</a>
                         <a href = "#" class = "averageButton" id = "loginButton"> Log in</a>
                         <a href = "#" class = "averageButton" id = "signupButton"> Sign up</a>
-                        <button type="button" class="averageButton" id="serverSettingsButton">Server settings</button>
                     </div>
 
                     <p id = "currentDate"></p>
@@ -197,14 +196,9 @@
             <p>Ignore key input except from the onscreen keyboard.</p>
 
             <hr>
-        </div>
 
-        <div class="serverPopup" id="serverPopup">
-            <div class="top">
-                <a href="#" class="exitButton" id="exitServer">&times;</a>
-            </div>
-            <form id="serverForm">
-                <h1>Server settings</h1>
+            <form class="serverSettingsForm" id="serverForm">
+                <h2>Team A Server</h2>
                 <p>Enter Team A's backend URL.</p>
                 <label for="apiBaseUrl">Backend URL</label>
                 <input type="url" id="apiBaseUrl" placeholder="http://127.0.0.1:5000" autocomplete="url" required>
