@@ -59,7 +59,7 @@
   newGame.addEventListener("click", function () {
     newGame.disabled = true;
     if (document.body.dataset.playMode === "human") {
-      window.location.assign("StartScreen.html");
+      window.location.assign("index.html");
       return;
     }
     window.WordleGamePersistenceDisabled = true;

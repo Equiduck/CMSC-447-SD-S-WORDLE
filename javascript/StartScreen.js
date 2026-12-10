@@ -110,7 +110,7 @@ function goToOnlineGame(gameId) {
         onlineStatus.textContent = "Team A returned an invalid game ID.";
         return;
     }
-    window.location.assign("index.html?mode=human&game=" + encodeURIComponent(gameId));
+    window.location.assign("game.html?mode=human&game=" + encodeURIComponent(gameId));
 }
 
 function stopQueuePolling() {
@@ -239,8 +239,8 @@ function showPlayTypeStep(language) {
     delete playChoices[0].dataset.difficulty;
     delete playChoices[1].dataset.difficulty;
     delete playChoices[2].dataset.difficulty;
-    playChoices[0].href = `index.html?lang=${selectedLanguage}&mode=human`;
-    playChoices[1].href = `index.html?lang=${selectedLanguage}&mode=cpu`;
+    playChoices[0].href = `game.html?lang=${selectedLanguage}&mode=human`;
+    playChoices[1].href = `game.html?lang=${selectedLanguage}&mode=cpu`;
     playChoices[2].href = "#";
 }
 
@@ -256,7 +256,7 @@ function showDifficultyStep() {
         delete choice.dataset.language;
         delete choice.dataset.mode;
         choice.dataset.difficulty = difficulties[index];
-        choice.href = `index.html?lang=${selectedLanguage}&mode=cpu&difficulty=${difficulties[index]}`;
+        choice.href = `game.html?lang=${selectedLanguage}&mode=cpu&difficulty=${difficulties[index]}`;
     });
 }
 
