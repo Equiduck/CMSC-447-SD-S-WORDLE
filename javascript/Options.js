@@ -6,6 +6,7 @@ const container = document.querySelector('.container');
 const popup = document.querySelector('.optionsPopup');
 const playButton = document.getElementById('optionsButton');
 const exitButton = document.getElementById('optionsExitButton');
+const isStartScreen = document.body.dataset.page === "start";
 const OPTION_KEYS = {
     darkMode: "shared-wordle-dark-mode",
     highContrast: "shared-wordle-high-contrast",
@@ -41,12 +42,18 @@ exitButton.addEventListener('click', toggle);
 //Function to activate dark mode when checked
 function darkMode() {
     var checkbox = document.getElementById("darkTheme");
-    document.documentElement.dataset.theme = checkbox.checked ? "dark" : "light";
+    if (!isStartScreen) {
+        document.documentElement.dataset.theme = checkbox.checked ? "dark" : "light";
 
-    if (checkbox.checked == true) {
-        document.body.classList.add("dark-mode");
+        if (checkbox.checked == true) {
+            document.body.classList.add("dark-mode");
+        }
+        else {
+            document.body.classList.remove("dark-mode");
+        }
     }
     else {
+        document.documentElement.dataset.theme = "light";
         document.body.classList.remove("dark-mode");
     }
 
