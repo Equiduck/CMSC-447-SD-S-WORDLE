@@ -170,7 +170,7 @@
     if (!disposed) timer = window.setTimeout(refresh, delay);
   }
 
-  async function refresh() {
+  async function refresh(showBusy) {
     if (disposed || inFlight || submitting) return;
     if (!api) {
       heading.textContent = "Online Unavailable";
@@ -195,7 +195,7 @@
 
     terminalError = false;
     inFlight = true;
-    refreshButton.disabled = true;
+    if (showBusy) refreshButton.disabled = true;
     try {
       pendingPoll = api.getGame(gameId);
       var state = await pendingPoll;
@@ -251,7 +251,7 @@
 
   refreshButton.addEventListener("click", function () {
     clearTimeout(timer);
-    refresh();
+    refresh(true);
   });
   document.addEventListener("visibilitychange", function () {
     if (!document.hidden && !disposed && !inFlight) {
