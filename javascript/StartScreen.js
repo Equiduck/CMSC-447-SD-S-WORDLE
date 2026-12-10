@@ -666,24 +666,6 @@ async function signup(event) {
 
 //Bring date to html
 document.getElementById("currentDate").innerHTML = formattedDate;
-//infomation button
-const infoButton = document.getElementById('infoButton');
-const infoExit = document.getElementById('infoExit')
-const infoPopup = document.querySelector('.infoPopup')
-
-function openInfo() {
-    if (!container.classList.contains("active")){
-        container.classList.toggle('active');
-        infoPopup.classList.toggle('active');
-    };
-}
-
-function closeInfo() {
-    if (container.classList.contains("active")){
-        container.classList.toggle('active');
-        infoPopup.classList.toggle('active');
-    };
-}
 
 //Let button presses function
 playButton.addEventListener('click', openSelector);
@@ -694,9 +676,6 @@ exitLogin.addEventListener('click', closeLogin);
 
 signupButton.addEventListener('click', openSignup);
 exitSignup.addEventListener('click', closeSignup);
-
-infoButton.addEventListener('click', openInfo);
-infoExit.addEventListener('click', closeInfo);
 
 serverSettingsButton.addEventListener("click", function (event) {
     event.preventDefault();

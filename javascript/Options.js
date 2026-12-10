@@ -1,4 +1,7 @@
 //Create variables for popup
+(function () {
+"use strict";
+
 const container = document.querySelector('.container');
 const popup = document.querySelector('.optionsPopup');
 const playButton = document.getElementById('optionsButton');
@@ -115,3 +118,8 @@ function closeInfo() {
 
 infoButton.addEventListener('click', openInfo);
 infoExit.addEventListener('click', closeInfo);
+
+window.darkMode = darkMode;
+window.highContrastMode = highContrastMode;
+window.disableKeys = disableKeys;
+})();
