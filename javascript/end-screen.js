@@ -20,6 +20,7 @@
     var cpuWon = detail.winner === "cpu";
     var guesses = Number(detail.guesses) || 0;
 
+    newGame.textContent = detail.online ? "Main Menu" : "New Game";
     overlay.dataset.result = won ? "win" : "loss";
     icon.textContent = won ? "★" : "☆";
     title.textContent = won

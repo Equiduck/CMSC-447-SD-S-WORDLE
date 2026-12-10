@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
+    />
     <meta name="color-scheme" content="light" />
     <meta
       name="description"
@@ -201,7 +204,18 @@
                 <h2>Team A Server</h2>
                 <p>Enter Team A's backend URL.</p>
                 <label for="apiBaseUrl">Backend URL</label>
-                <input type="url" id="apiBaseUrl" placeholder="http://127.0.0.1:5000" autocomplete="url" required>
+                <input
+                    type="url"
+                    id="apiBaseUrl"
+                    inputmode="url"
+                    enterkeyhint="done"
+                    placeholder="http://127.0.0.1:5000"
+                    autocomplete="url"
+                    autocapitalize="none"
+                    autocorrect="off"
+                    spellcheck="false"
+                    required
+                >
                 <p id="serverStatus" role="status" aria-live="polite"></p>
             </form>
         </div>

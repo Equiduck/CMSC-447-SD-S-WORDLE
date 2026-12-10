@@ -669,6 +669,11 @@ serverForm.addEventListener("submit", function (event) {
     saveServerUrl();
 });
 apiBaseUrl.addEventListener("change", saveServerUrl);
+apiBaseUrl.addEventListener("focus", function () {
+    window.setTimeout(function () {
+        apiBaseUrl.scrollIntoView({ block: "nearest" });
+    }, 250);
+});
 signOutStart.addEventListener("click", function () {
     panelGeneration += 1;
     stopQueuePolling();
