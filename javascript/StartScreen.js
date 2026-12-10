@@ -652,8 +652,7 @@ exitLogin.addEventListener('click', closeLogin);
 signupButton.addEventListener('click', openSignup);
 exitSignup.addEventListener('click', closeSignup);
 
-serverForm.addEventListener("submit", function (event) {
-    event.preventDefault();
+function saveServerUrl() {
     try {
         const baseUrl = WordleApi.configure(apiBaseUrl.value.trim());
         updateAccountStatus();
@@ -663,7 +662,13 @@ serverForm.addEventListener("submit", function (event) {
     } catch (error) {
         serverStatus.textContent = apiErrorMessage(error);
     }
+}
+
+serverForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    saveServerUrl();
 });
+apiBaseUrl.addEventListener("change", saveServerUrl);
 signOutStart.addEventListener("click", function () {
     panelGeneration += 1;
     stopQueuePolling();
