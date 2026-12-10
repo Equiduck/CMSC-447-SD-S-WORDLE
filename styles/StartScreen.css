@@ -29,6 +29,10 @@
     color: white;
 }
 
+.playButton[hidden] {
+    display: none;
+}
+
 .popup {
     opacity: 0;
     transition: 0.5s;

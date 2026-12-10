@@ -14,6 +14,8 @@
   var boardRows = document.querySelectorAll(".board .row");
   var keyboard = document.querySelector(".keyboard-Container");
   var gameId = params.get("game") || (api && api.getSavedGameId());
+  var mainMenuLink = document.querySelector(".online-game-actions a");
+  var leaveGameLink = document.getElementById("signout");
   var gameIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var timer = null;
   var inFlight = false;
@@ -32,6 +34,16 @@
   if (languageDisplay) languageDisplay.textContent = "Language: —";
   if (statusPanel) statusPanel.hidden = false;
   if (window.WordleInput) window.WordleInput.setRow(0, [], true);
+  if (mainMenuLink && gameIdPattern.test(String(gameId || ""))) {
+    mainMenuLink.href = "index.html?returnGame=" + encodeURIComponent(gameId);
+  }
+  if (leaveGameLink) {
+    leaveGameLink.setAttribute("aria-label", "Leave Game");
+    leaveGameLink.title = "Leave Game";
+    if (gameIdPattern.test(String(gameId || ""))) {
+      leaveGameLink.href = "index.html?returnGame=" + encodeURIComponent(gameId);
+    }
+  }
 
   function setStatus(text, error) {
     if (message) {

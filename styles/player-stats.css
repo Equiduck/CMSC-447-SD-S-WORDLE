@@ -21,7 +21,7 @@ body{
 /*player statistics*/
 .statistics-summary{
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 15px;
     text-align: center;
     border-top: 1px solid #555;
